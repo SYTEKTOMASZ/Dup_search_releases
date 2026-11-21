@@ -1,0 +1,28 @@
+# Narzedzia i baza danych (generowane lokalnie / zewnetrzne)
+exiftool.exe
+exiftool_files/
+exiftool-*.zip
+*.zip
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Artefakty pracy
+*.part
+raporty/
+kopie/
+plan*.csv
+lista_*.csv
+grupy_exif.csv
+
+# Pliki systemowe
+Thumbs.db
+desktop.ini
+.DS_Store

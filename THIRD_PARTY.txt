@@ -1,0 +1,64 @@
+Third-party components bundled with this project
+================================================
+
+1. ExifTool
+   Author: Phil Harvey (https://exiftool.org)
+   Version in this release: 13.59
+   Location in the package: exiftool.exe, exiftool_files/ folder
+   License: "This is free software; you can redistribute it and/or modify it
+   under the same terms as Perl itself." (Perl license: Artistic License 1.0
+   or GNU GPL). The full ExifTool license text is in
+   exiftool_files/windows_exiftool.txt (AUTHOR section).
+   Source code and documentation: https://exiftool.org
+
+2. Strawberry Perl (runtime used by the Windows build of ExifTool)
+   Location: exiftool_files/ folder (perl.exe, perl532.dll, lib/, etc.)
+   License: GNU GPL v3 (file exiftool_files/LICENSE) plus the licenses of the
+   individual modules (Licenses_Strawberry_Perl.zip).
+
+Redistribution rules
+--------------------
+- Do not remove or modify any files in the exiftool_files/ folder, including
+  LICENSE, windows_exiftool.txt, readme_windows.txt and
+  Licenses_Strawberry_Perl.zip.
+- Keep the ExifTool author credit and the link to https://exiftool.org.
+- ExifTool and Strawberry Perl are independent projects; this program
+  (Dup_search) only uses them and does not modify them.
+- ExifTool can also be downloaded separately from https://exiftool.org and
+  unpacked into the program folder (instead of using the bundled copy).
+
+This file and the exiftool_files/ folder must remain in any redistribution
+that includes ExifTool.
+
+
+==================================================
+Komponenty stron trzecich dołączone do tego projektu
+==================================================
+
+1. ExifTool
+   Autor: Phil Harvey (https://exiftool.org)
+   Wersja w tym wydaniu: 13.59
+   Lokalizacja w paczce: exiftool.exe, folder exiftool_files/
+   Licencja: "This is free software; you can redistribute it and/or modify it
+   under the same terms as Perl itself." (licencja Perl: Artistic License 1.0
+   lub GNU GPL). Pełny tekst licencji ExifTool znajduje się w pliku
+   exiftool_files/windows_exiftool.txt (sekcja AUTHOR).
+   Kod źródłowy i dokumentacja: https://exiftool.org
+
+2. Strawberry Perl (runtime używany przez Windowsową kompilację ExifTool)
+   Lokalizacja: folder exiftool_files/ (perl.exe, perl532.dll, lib/, itd.)
+   Licencja: GNU GPL v3 (plik exiftool_files/LICENSE) oraz licencje poszczególnych
+   modułów (Licenses_Strawberry_Perl.zip).
+
+Zasady redystrybucji
+---------------------
+- Nie usuwaj ani nie modyfikuj plików w folderze exiftool_files/, w tym
+  LICENSE, windows_exiftool.txt, readme_windows.txt i Licenses_Strawberry_Perl.zip.
+- Zachowaj informację o autorze ExifTool i link do https://exiftool.org.
+- ExifTool i Strawberry Perl są niezależnymi projektami; ten program (Dup_search)
+  jedynie z nich korzysta i ich nie modyfikuje.
+- ExifTool można też pobrać samodzielnie z https://exiftool.org i rozpakować
+  do folderu programu (zamiast używać dołączonej kopii).
+
+Ten plik oraz folder exiftool_files/ muszą pozostać w każdej redystrybucji
+zawierającej ExifTool.

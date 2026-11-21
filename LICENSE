@@ -1,0 +1,82 @@
+DUP_SEARCH LICENSE
+==================
+
+Copyright (c) 2026 SYTEKTOMASZ
+All rights reserved.
+
+1. Grant of license
+This software ("Dup_search") is provided free of charge for personal,
+non-commercial use. You may install and use it on your own devices for your
+own personal purposes without payment.
+
+2. Restrictions
+The following require prior written permission from the author:
+  - any commercial use, or use within a commercial product or service;
+  - redistribution, publication, sublicensing, or making the software
+    available to third parties in any form;
+  - modification, adaptation, reverse engineering, decompilation or
+    disassembly of the software.
+You may not remove or alter any copyright, license or attribution notice,
+including those of third-party components bundled with this software.
+
+3. Third-party components
+This software bundles ExifTool (author Phil Harvey) and Strawberry Perl,
+which are distributed under their own licenses (Perl license / GNU GPL v3).
+See THIRD_PARTY.txt and the exiftool_files/ folder. Those components remain
+governed by their own licenses and are not affected by this license.
+
+4. No warranty
+The software is provided "AS IS", without warranty of any kind, express or
+implied, including but not limited to the warranties of merchantability,
+fitness for a particular purpose and non-infringement. In no event shall the
+author be liable for any claim, damages or other liability arising from the
+use of the software.
+
+5. Contact
+For permissions, commercial licensing or any other questions, contact the
+author via the GitHub repository:
+https://github.com/SYTEKTOMASZ/Dup_search
+
+
+================================================================
+LICENCJA DUP_SEARCH (wersja polska)
+================================================================
+
+Copyright (c) 2026 SYTEKTOMASZ
+Wszelkie prawa zastrzeżone.
+
+1. Udzielenie licencji
+Niniejsze oprogramowanie ("Dup_search") jest udostępniane bezpłatnie do
+użytku osobistego i niekomercyjnego. Możesz je instalować i używać na
+własnych urządzeniach do własnych celów osobistych bez opłat.
+
+2. Ograniczenia
+Następujące działania wymagają uprzedniej pisemnej zgody autora:
+  - jakiekolwiek użycie komercyjne lub użycie w produkcie/usłudze
+    komercyjnej;
+  - redystrybucja, publikacja, sublicencjonowanie lub udostępnianie
+    oprogramowania osobom trzecim w jakiejkolwiek formie;
+  - modyfikacja, adaptacja, inżynieria wsteczna, dekompilacja lub
+    dezasemblacja oprogramowania.
+Nie wolno usuwać ani zmieniać żadnych informacji o prawach autorskich,
+licencji lub przypisaniach, w tym tych dotyczących dołączonych komponentów
+stron trzecich.
+
+3. Komponenty stron trzecich
+Oprogramowanie zawiera ExifTool (autor Phil Harvey) i Strawberry Perl,
+które są dystrybuowane na własnych licencjach (licencja Perl / GNU GPL v3).
+Szczegóły w pliku THIRD_PARTY.txt i folderze exiftool_files/. Komponenty te
+pozostają objęte własnymi licencjami i nie są objęte niniejszą licencją.
+
+4. Brak gwarancji
+Oprogramowanie jest udostępniane w stanie "TAKIM, JAKIM JEST", bez
+jakiejkolwiek gwarancji, wyraźnej lub domniemanej, w tym między innymi
+gwarancji przydatności handlowej, przydatności do określonego celu i
+nienaruszania praw. W żadnym wypadku autor nie ponosi odpowiedzialności za
+jakiekolwiek roszczenia, szkody lub inne zobowiązania wynikające z użycia
+oprogramowania.
+
+5. Kontakt
+W sprawie pozwoleń, licencji komercyjnych i innych pytań skontaktuj się z
+autorem przez repozytorium GitHub:
+https://github.com/SYTEKTOMASZ/Dup_search
