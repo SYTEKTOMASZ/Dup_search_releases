@@ -9,6 +9,10 @@ from datetime import datetime
 
 import baza
 import config
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -101,15 +105,15 @@ def porownaj(nazwa, stara, zapisz_csv=True):
     liczby_przed, liczby_po = liczby(stary), liczby(biezaca)
     stary.close()
 
-    print("\n" + "=" * 74)
-    print(" ZMIANY W BAZIE OD POPRZEDNIEJ WERSJI")
-    print("=" * 74)
-    print(f"  Poprzednia wersja: {os.path.basename(stara)}")
-    print(f"  {'':28} {'przed':>9} {'po':>9} {'różnica':>9}")
+    wypisz("\n" + "=" * 74)
+    wypisz(" ZMIANY W BAZIE OD POPRZEDNIEJ WERSJI")
+    wypisz("=" * 74)
+    wypisz(f"  Poprzednia wersja: {os.path.basename(stara)}")
+    wypisz(f"  {'':28} {'przed':>9} {'po':>9} {'różnica':>9}")
     for klucz in liczby_po:
         przed, po = liczby_przed.get(klucz, 0), liczby_po[klucz]
         if przed or po:
-            print(f"  {klucz:28} {przed:9} {po:9} {po - przed:+9}")
+            wypisz(f"  {klucz:28} {przed:9} {po:9} {po - przed:+9}")
 
     biezaca.execute("ATTACH DATABASE ? AS stara", (stara,))
     wiersze_csv = []
@@ -160,11 +164,11 @@ def porownaj(nazwa, stara, zapisz_csv=True):
     licznik = {}
     for w in wiersze_csv:
         licznik[w[0]] = licznik.get(w[0], 0) + 1
-    print("\n  Zmiany szczegółowo:")
+    wypisz("\n  Zmiany szczegółowo:")
     if not licznik:
-        print("    brak zmian")
+        wypisz("    brak zmian")
     for rodzaj, n in sorted(licznik.items(), key=lambda x: -x[1]):
-        print(f"    {rodzaj:30} {n}")
+        wypisz(f"    {rodzaj:30} {n}")
     sciezka_csv = None
     if zapisz_csv and wiersze_csv:
         os.makedirs(config.katalog_raportow(nazwa), exist_ok=True)
@@ -174,60 +178,60 @@ def porownaj(nazwa, stara, zapisz_csv=True):
             z = csv.writer(f, delimiter=";")
             z.writerow(["rodzaj", "zdjecie_id", "plik_id", "sciezka_lub_nazwa", "szczegol"])
             z.writerows(wiersze_csv)
-        print(f"\n  Pełna lista: {sciezka_csv}")
+        wypisz(f"\n  Pełna lista: {sciezka_csv}")
     return licznik
 
 
 def pokaz_liste(nazwa):
     wersje = lista_wersji(nazwa)
-    print(f"\n  Zapisane wersje bazy zestawu {nazwa}: {len(wersje)}")
+    wypisz(f"\n  Zapisane wersje bazy zestawu {nazwa}: {len(wersje)}")
     for i, (sciezka, rozmiar, czas) in enumerate(wersje, 1):
-        print(f"   {i:3}. {datetime.fromtimestamp(czas):%Y-%m-%d %H:%M:%S}  "
+        wypisz(f"   {i:3}. {datetime.fromtimestamp(czas):%Y-%m-%d %H:%M:%S}  "
               f"{rozmiar / 1e6:7.1f} MB  {os.path.basename(sciezka)}")
     return wersje
 
 
 def przywroc(nazwa, wersja, potwierdzone=False):
     if not os.path.exists(wersja):
-        print("  Nie ma takiego pliku.")
+        wypisz("  Nie ma takiego pliku.")
         return False
     if not potwierdzone:
-        if input("  Wpisz TAK, aby zastąpić bieżącą bazę wybraną wersją: ").strip() != "TAK":
-            print("  Anulowano.")
+        if input(t("  Wpisz TAK, aby zastąpić bieżącą bazę wybraną wersją: ")).strip().upper() not in ("TAK", "YES"):
+            wypisz("  Anulowano.")
             return False
     migawka = zrob_migawke(nazwa, "przed_przywroceniem")
     cel = config.sciezka_bazy(nazwa)
     tymczasowy = cel + ".przywracanie"
     shutil.copy2(wersja, tymczasowy)
     os.replace(tymczasowy, cel)
-    print(f"  Przywrócono. Poprzedni stan zapisano jako {os.path.basename(migawka) if migawka else '(baza była pusta)'}.")
+    wypisz(f"  Przywrócono. Poprzedni stan zapisano jako {os.path.basename(migawka) if migawka else '(baza była pusta)'}.")
     return True
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Wersje bazy zestawu")
+    parser = argparse.ArgumentParser(description=t("Wersje bazy zestawu"))
     parser.add_argument("--zestaw")
     parser.add_argument("--lista", action="store_true")
     parser.add_argument("--migawka", nargs="?", const="reczna")
     parser.add_argument("--porownaj", nargs="?", const="ostatnia")
     parser.add_argument("--przywroc")
-    parser.add_argument("--tak", action="store_true", help="bez pytania o potwierdzenie")
+    parser.add_argument("--tak", action="store_true", help=t("bez pytania o potwierdzenie"))
     a = parser.parse_args()
     zestawy = config.lista_zestawow()
     nazwa = a.zestaw or (zestawy[0] if len(zestawy) == 1 else None)
     if not nazwa:
-        print("  Podaj --zestaw.")
+        wypisz("  Podaj --zestaw.")
         sys.exit(1)
     if a.lista:
         pokaz_liste(nazwa)
     elif a.migawka:
         sciezka = zrob_migawke(nazwa, a.migawka)
-        print(f"  Zapisano: {sciezka}" if sciezka else "  Baza jest pusta, nic nie zapisano.")
+        wypisz(f"  Zapisano: {sciezka}" if sciezka else "  Baza jest pusta, nic nie zapisano.")
     elif a.porownaj:
         wersje = lista_wersji(nazwa)
         if a.porownaj == "ostatnia":
             if not wersje:
-                print("  Brak zapisanych wersji do porównania.")
+                wypisz("  Brak zapisanych wersji do porównania.")
                 sys.exit(1)
             stara = wersje[0][0]
         else:

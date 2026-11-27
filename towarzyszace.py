@@ -6,6 +6,10 @@ import sys
 import baza
 import config
 import grupowanie as g
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -14,10 +18,10 @@ except Exception:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Diagnostyka plików towarzyszących (sidecarów)")
+    parser = argparse.ArgumentParser(description=t("Diagnostyka plików towarzyszących (sidecarów)"))
     parser.add_argument("--zestaw")
-    parser.add_argument("--csv", action="store_true", help="zapisz listę do raporty\\towarzyszace.csv")
-    parser.add_argument("--wszystkie", action="store_true", help="pokaż wszystkie pliki z 'inne'")
+    parser.add_argument("--csv", action="store_true", help=t("zapisz listę do raporty\\towarzyszace.csv"))
+    parser.add_argument("--wszystkie", action="store_true", help=t("pokaż wszystkie pliki z 'inne'"))
     a = parser.parse_args()
 
     nazwa = g.wybierz_zestaw(a.zestaw)
@@ -49,22 +53,22 @@ def main():
     if not a.wszystkie:
         wiersze = [w for w in wiersze if w["czy_towarzyszacy"] or w["dopasowania"]]
 
-    print("=" * 74)
-    print(f" PLIKI TOWARZYSZĄCE, zestaw: {nazwa}")
-    print("=" * 74)
-    print(f"  Rozszerzenia towarzyszące: {', '.join(sorted(towarz)) if towarz else 'brak'}")
-    print(f"  Dopasowań do zdjęć: {sum(1 for w in wiersze if w['dopasowania'])}")
-    print(f"  Bez dopasowania:     {sum(1 for w in wiersze if not w['dopasowania'])}")
-    print()
+    wypisz("=" * 74)
+    wypisz(f" PLIKI TOWARZYSZĄCE, zestaw: {nazwa}")
+    wypisz("=" * 74)
+    wypisz(f"  Rozszerzenia towarzyszące: {', '.join(sorted(towarz)) if towarz else 'brak'}")
+    wypisz(f"  Dopasowań do zdjęć: {sum(1 for w in wiersze if w['dopasowania'])}")
+    wypisz(f"  Bez dopasowania:     {sum(1 for w in wiersze if not w['dopasowania'])}")
+    wypisz()
 
     for w in wiersze:
         status = "TOW" if w["czy_towarzyszacy"] else "inne"
         if w["dopasowania"]:
             for d in w["dopasowania"]:
-                print(f"  [{status}] {w['inne']}")
-                print(f"         -> zdjęcie: {config.sciezka_pliku(cfg, d['zrodlo_id'], d['sciezka_wzgl'])}")
+                wypisz(f"  [{status}] {w['inne']}")
+                wypisz(f"         -> zdjęcie: {config.sciezka_pliku(cfg, d['zrodlo_id'], d['sciezka_wzgl'])}")
         else:
-            print(f"  [{status}] {w['inne']}   (brak dopasowania do zdjęcia)")
+            wypisz(f"  [{status}] {w['inne']}   (brak dopasowania do zdjęcia)")
 
     if a.csv:
         raporty = config.katalog_raportow(nazwa)
@@ -81,7 +85,7 @@ def main():
                                     config.sciezka_pliku(cfg, d["zrodlo_id"], d["sciezka_wzgl"])])
                 else:
                     z.writerow([w["inne"], w["ext"], "tak" if w["czy_towarzyszacy"] else "nie", ""])
-        print(f"\n  Zapisano: {sciezka}")
+        wypisz(f"\n  Zapisano: {sciezka}")
 
 
 if __name__ == "__main__":

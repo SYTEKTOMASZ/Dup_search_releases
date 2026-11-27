@@ -10,6 +10,10 @@ import baza
 import config
 import grupowanie as g
 import wersje
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -133,13 +137,13 @@ def skanuj_zrodlo(c, cfg, z, ostroznie, zmiany, ignorowane):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Skanowanie folderów źródłowych")
+    parser = argparse.ArgumentParser(description=t("Skanowanie folderów źródłowych"))
     parser.add_argument("--zestaw")
-    parser.add_argument("--zrodlo", type=int, help="tylko folder o tym numerze")
+    parser.add_argument("--zrodlo", type=int, help=t("tylko folder o tym numerze"))
     parser.add_argument("--bez-migawki", action="store_true",
-                        help="nie zapisuj kopii bazy przed skanem")
+                        help=t("nie zapisuj kopii bazy przed skanem"))
     parser.add_argument("--ostroznie", action="store_true",
-                        help="plik ze zmienioną datą (ten sam rozmiar) liczy hash od nowa")
+                        help=t("plik ze zmienioną datą (ten sam rozmiar) liczy hash od nowa"))
     a = parser.parse_args()
     if getattr(baza, "WERSJA_SCHEMATU", 1) < 2:
         g.blad("Plik baza.py ma starą wersję (bez tabeli 'inne'). Podmień baza.py na najnowszy\n  i uruchom ponownie. Stare wersje plików pokaże menu, opcja 10.")
@@ -151,7 +155,7 @@ def main():
     if not a.bez_migawki:
         migawka = wersje.zrob_migawke(nazwa, "przed_skanem", cfg.get("wersje_bazy_max", 30))
         if migawka:
-            print(f"  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
+            wypisz(f"  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
     c = baza.polacz(config.sciezka_bazy(nazwa))
 
     zrodla = [z for z in cfg["zrodla"]
@@ -159,25 +163,25 @@ def main():
     if not zrodla:
         g.blad("Brak folderów źródłowych do przeskanowania.")
 
-    print("=" * 74)
-    print(f" SKAN, zestaw: {nazwa}")
-    print("=" * 74)
+    wypisz("=" * 74)
+    wypisz(f" SKAN, zestaw: {nazwa}")
+    wypisz("=" * 74)
     zmiany, ignorowane, wszystko = [], [], Counter()
     for z in zrodla:
-        print(f"\n  Folder {z['id']} ({z['etykieta']}): {z['sciezka']}")
+        wypisz(f"\n  Folder {z['id']} ({z['etykieta']}): {z['sciezka']}")
         if not os.path.isdir(z["sciezka"]):
-            print("    NIEDOSTĘPNY, pominięto (pliki z bazy nie są oznaczane jako brakujące).")
+            wypisz("    NIEDOSTĘPNY, pominięto (pliki z bazy nie są oznaczane jako brakujące).")
             wszystko["niedostepne"] += 1
             continue
         licznik, wg_ext, bledy = skanuj_zrodlo(c, cfg, z, a.ostroznie, zmiany, ignorowane)
-        print(f"    nowe zdjęcia: {licznik['nowe']}, zmienione (rozmiar): {licznik['zmienione']}, "
+        wypisz(f"    nowe zdjęcia: {licznik['nowe']}, zmienione (rozmiar): {licznik['zmienione']}, "
               f"zmieniona tylko data: {licznik['tylko_data']}, brakujące: {licznik['brak']}")
-        print(f"    pliki spoza listy zdjęć: nowe {licznik['nowe_inne']}, "
+        wypisz(f"    pliki spoza listy zdjęć: nowe {licznik['nowe_inne']}, "
               f"brakujące {licznik['brak_inne']}; ignorowane: {licznik['ignorowane']}")
         if wg_ext:
-            print("    nowe wg rozszerzeń:", ", ".join(f"{e} {n}" for e, n in wg_ext.most_common()))
+            wypisz("    nowe wg rozszerzeń:", ", ".join(f"{e} {n}" for e, n in wg_ext.most_common()))
         for sciezka, blad in bledy[:5]:
-            print(f"    BŁĄD odczytu: {sciezka}: {blad}")
+            wypisz(f"    BŁĄD odczytu: {sciezka}: {blad}")
         wszystko.update(licznik)
 
     raporty = config.katalog_raportow(nazwa)
@@ -191,23 +195,23 @@ def main():
         w.writerow(["zrodlo_id", "sciezka_wzgl", "rozmiar", "wzorzec"])
         w.writerows(ignorowane)
 
-    print("\n" + "=" * 74)
-    print(" SKAN ZAKOŃCZONY")
-    print("=" * 74)
-    print(f"  Nowe zdjęcia: {wszystko['nowe']}, zmienione: {wszystko['zmienione']}, "
+    wypisz("\n" + "=" * 74)
+    wypisz(" SKAN ZAKOŃCZONY")
+    wypisz("=" * 74)
+    wypisz(f"  Nowe zdjęcia: {wszystko['nowe']}, zmienione: {wszystko['zmienione']}, "
           f"brakujące na dysku: {wszystko['brak']}")
-    print(f"  Pliki spoza listy zdjęć: nowe {wszystko['nowe_inne']}; ignorowane: "
+    wypisz(f"  Pliki spoza listy zdjęć: nowe {wszystko['nowe_inne']}; ignorowane: "
           f"{wszystko['ignorowane']}")
     if wszystko["tylko_data"]:
-        print(f"  Plików ze zmienioną tylko datą modyfikacji: {wszystko['tylko_data']} "
+        wypisz(f"  Plików ze zmienioną tylko datą modyfikacji: {wszystko['tylko_data']} "
               "(hashe zostają; użyj --ostroznie, aby policzyć je od nowa).")
     if wszystko["brak"]:
-        print("  Brakujące pliki zostają w bazie. Lista: raporty\\skan_zmiany.csv")
+        wypisz("  Brakujące pliki zostają w bazie. Lista: raporty\\skan_zmiany.csv")
     if wszystko["nowe"] or wszystko["zmienione"]:
-        print("  Następne kroki: hashe, EXIF, grupowanie, raporty.")
+        wypisz("  Następne kroki: hashe, EXIF, grupowanie, raporty.")
     else:
-        print("  Baza zdjęć jest aktualna.")
-    print(f"  Raporty: {raporty}")
+        wypisz("  Baza zdjęć jest aktualna.")
+    wypisz(f"  Raporty: {raporty}")
 
 
 if __name__ == "__main__":

@@ -20,17 +20,20 @@ from tkinter import ttk, scrolledtext, messagebox, filedialog, simpledialog
 
 import baza
 import config
+import jezyk
 import menu
 import wersje
 import zestaw
+from jezyk import t, tl
 
 PROGRAM = config.KATALOG_PROGRAMU
 
 
 class Aplikacja(tk.Tk):
     def __init__(self):
+        jezyk.ustaw(config.wczytaj_jezyk())
         super().__init__()
-        self.title("Dup_search - szukanie duplikatow zdjec")
+        self.title(t("Dup_search - szukanie duplikatow zdjec"))
         self.geometry("980x720")
 
         self.zestaw_var = tk.StringVar()
@@ -45,19 +48,25 @@ class Aplikacja(tk.Tk):
         self.after(100, self._odswiez_log)
 
     # ------------------------- window construction -------------------------
+    def _przebuduj(self):
+        """Rebuild the window after a language change."""
+        for widget in self.winfo_children():
+            widget.destroy()
+        self._zbuduj()
+
     def _zbuduj(self):
         gora = ttk.Frame(self)
         gora.pack(fill="x", padx=8, pady=6)
-        ttk.Label(gora, text="Zestaw:").pack(side="left")
+        ttk.Label(gora, text=t("Zestaw:")).pack(side="left")
         self.combo = ttk.Combobox(gora, textvariable=self.zestaw_var,
                                   values=self.zestawy, state="readonly", width=20)
         self.combo.pack(side="left", padx=6)
-        ttk.Button(gora, text="Odswiez", command=self._odswiez_zestawy).pack(side="left")
-        ttk.Button(gora, text="Zestawy (konsola)", command=lambda: self._uruchom_konsola("menu.py", None)).pack(side="left", padx=6)
-        ttk.Button(gora, text="Nowy zestaw", command=self._nowy_zestaw).pack(side="left", padx=6)
-        ttk.Button(gora, text="Dodaj folder", command=self._dodaj_folder).pack(side="left", padx=6)
-        ttk.Button(gora, text="Szczegoly", command=self._szczegoly_zestawu).pack(side="left", padx=6)
-        ttk.Button(gora, text="Wersje bazy", command=self._wersje_bazy).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Odswiez"), command=self._odswiez_zestawy).pack(side="left")
+        ttk.Button(gora, text=t("Zestawy (konsola)"), command=lambda: self._uruchom_konsola("menu.py", None)).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Nowy zestaw"), command=self._nowy_zestaw).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Dodaj folder"), command=self._dodaj_folder).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Szczegoly"), command=self._szczegoly_zestawu).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Wersje bazy"), command=self._wersje_bazy).pack(side="left", padx=6)
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=8, pady=6)
@@ -68,20 +77,20 @@ class Aplikacja(tk.Tk):
         self._zakladka_zakres()
 
         # log
-        ramka_log = ttk.LabelFrame(self, text="Wynik / log")
+        ramka_log = ttk.LabelFrame(self, text=t("Wynik / log"))
         ramka_log.pack(fill="both", expand=True, padx=8, pady=6)
         self.log = scrolledtext.ScrolledText(ramka_log, height=14, state="disabled")
         self.log.pack(fill="both", expand=True)
 
         dol = ttk.Frame(self)
         dol.pack(fill="x", padx=8, pady=6)
-        self.pasek = ttk.Label(dol, text="Gotowe.")
+        self.pasek = ttk.Label(dol, text=t("Gotowe."))
         self.pasek.pack(side="left")
-        ttk.Button(dol, text="Wyczysc log", command=self._wyczysc_log).pack(side="right")
+        ttk.Button(dol, text=t("Wyczysc log"), command=self._wyczysc_log).pack(side="right")
 
     def _zakladka_glowna(self):
         ramka = ttk.Frame(self.notebook)
-        self.notebook.add(ramka, text="Glowna")
+        self.notebook.add(ramka, text=t("Glowna"))
 
         grupy = [
             ("Aktualizacja bazy", [
@@ -113,7 +122,7 @@ class Aplikacja(tk.Tk):
         ]
 
         for tytul, pozycje in grupy:
-            rf = ttk.LabelFrame(ramka, text=tytul)
+            rf = ttk.LabelFrame(ramka, text=t(tytul))
             rf.pack(fill="x", padx=6, pady=4)
             for i, (nazwa, args) in enumerate(pozycje):
                 if args is None:
@@ -136,23 +145,24 @@ class Aplikacja(tk.Tk):
                 else:
                     a = list(args)
                     cmd = (lambda a=a: self._uruchom(a))
-                ttk.Button(rf, text=nazwa, command=cmd).grid(
+                ttk.Button(rf, text=t(nazwa), command=cmd).grid(
                     row=i // 4, column=i % 4, sticky="w", padx=4, pady=4)
 
     def _zakladka_podglad(self):
         ramka = ttk.Frame(self.notebook)
-        self.notebook.add(ramka, text="Podglad")
+        self.notebook.add(ramka, text=t("Podglad"))
 
         gora = ttk.Frame(ramka)
         gora.pack(fill="x", padx=6, pady=6)
-        ttk.Label(gora, text="Rodzaj podgladu:").pack(side="left")
-        self.podglad_rodzaj = tk.StringVar(value="Stan ogolny")
+        ttk.Label(gora, text=t("Rodzaj podgladu:")).pack(side="left")
+        self.podglad_rodzaj = tk.StringVar(value=t("Stan ogolny"))
         combo = ttk.Combobox(gora, textvariable=self.podglad_rodzaj, state="readonly", width=26,
-                             values=["Stan ogolny", "Pliki i rozszerzenia", "Zdjecia i poziomy",
-                                     "Rozklad wielkosci", "Decyzje", "Stan eksportu"])
+                             values=[t(x) for x in ("Stan ogolny", "Pliki i rozszerzenia",
+                                                    "Zdjecia i poziomy", "Rozklad wielkosci",
+                                                    "Decyzje", "Stan eksportu")])
         combo.pack(side="left", padx=6)
         combo.bind("<<ComboboxSelected>>", lambda e: self._odswiez_podglad())
-        ttk.Button(gora, text="Odswiez podglad", command=self._odswiez_podglad).pack(side="left", padx=6)
+        ttk.Button(gora, text=t("Odswiez podglad"), command=self._odswiez_podglad).pack(side="left", padx=6)
 
         self.podglad_text = scrolledtext.ScrolledText(ramka, height=20, state="disabled")
         self.podglad_text.pack(fill="both", expand=True, padx=6, pady=6)
@@ -160,73 +170,80 @@ class Aplikacja(tk.Tk):
 
     def _zakladka_ustawienia(self):
         ramka = ttk.Frame(self.notebook)
-        self.notebook.add(ramka, text="Ustawienia")
+        self.notebook.add(ramka, text=t("Ustawienia"))
         try:
             cfg = config.wczytaj(self._zestaw())
         except Exception as e:
-            ttk.Label(ramka, text=f"Blad odczytu configu: {e}").pack()
+            ttk.Label(ramka, text=t(f"Blad odczytu configu: {e}")).pack()
             return
 
-        ttk.Label(ramka, text="Folder wynikowy (efekt):").grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Folder wynikowy (efekt):")).grid(row=0, column=0, sticky="w", padx=6, pady=4)
         self.efekt_var = tk.StringVar(value=cfg.get("efekt", ""))
         ttk.Entry(ramka, textvariable=self.efekt_var, width=60).grid(row=0, column=1, padx=6, pady=4)
 
-        ttk.Label(ramka, text="Folder tmp:").grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Folder tmp:")).grid(row=1, column=0, sticky="w", padx=6, pady=4)
         self.tmp_var = tk.StringVar(value=cfg.get("tmp", ""))
         ttk.Entry(ramka, textvariable=self.tmp_var, width=60).grid(row=1, column=1, padx=6, pady=4)
 
-        ttk.Label(ramka, text="Metoda eksportu:").grid(row=2, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Metoda eksportu:")).grid(row=2, column=0, sticky="w", padx=6, pady=4)
         self.metoda_var = tk.StringVar(value=cfg.get("metoda_eksportu", "kopiowanie"))
         ttk.Combobox(ramka, textvariable=self.metoda_var,
                      values=["kopiowanie", "przenoszenie", "dowiazania"], state="readonly").grid(row=2, column=1, sticky="w", padx=6, pady=4)
 
-        ttk.Label(ramka, text="Styl nazw:").grid(row=3, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Styl nazw:")).grid(row=3, column=0, sticky="w", padx=6, pady=4)
         self.styl_var = tk.StringVar(value=cfg.get("eksport_styl_nazw", "id"))
         ttk.Combobox(ramka, textvariable=self.styl_var, values=["id", "oryginal"], state="readonly").grid(row=3, column=1, sticky="w", padx=6, pady=4)
 
-        ttk.Label(ramka, text="Prefiks duplikatow:").grid(row=4, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Prefiks duplikatow:")).grid(row=4, column=0, sticky="w", padx=6, pady=4)
         self.prefiks_var = tk.StringVar(value=cfg.get("eksport_duplikaty_prefiks", "id"))
         ttk.Combobox(ramka, textvariable=self.prefiks_var, values=["id", "nazwa_oryginalu"], state="readonly").grid(row=4, column=1, sticky="w", padx=6, pady=4)
 
         self.tow_var = tk.BooleanVar(value=bool(cfg.get("rozszerzenia_towarzyszace")))
-        ttk.Checkbutton(ramka, text="Pliki towarzyszace wlaczone", variable=self.tow_var).grid(row=5, column=0, columnspan=2, sticky="w", padx=6, pady=4)
+        ttk.Checkbutton(ramka, text=t("Pliki towarzyszace wlaczone"), variable=self.tow_var).grid(row=5, column=0, columnspan=2, sticky="w", padx=6, pady=4)
 
-        ttk.Label(ramka, text="Rozszerzenia towarzyszace (oddziel przecinkami):").grid(row=6, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Rozszerzenia towarzyszace (oddziel przecinkami):")).grid(row=6, column=0, sticky="w", padx=6, pady=4)
         self.tow_ext_var = tk.StringVar(value=", ".join(cfg.get("rozszerzenia_towarzyszace") or []))
         ttk.Entry(ramka, textvariable=self.tow_ext_var, width=60).grid(row=6, column=1, padx=6, pady=4)
 
-        ttk.Label(ramka, text="Zmiana nazw towarzyszacych:").grid(row=7, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Zmiana nazw towarzyszacych:")).grid(row=7, column=0, sticky="w", padx=6, pady=4)
         self.tow_zmiana_var = tk.BooleanVar(value=bool(cfg.get("towarzyszace_zmiana_nazwy", True)))
-        ttk.Checkbutton(ramka, text="tak", variable=self.tow_zmiana_var).grid(row=7, column=1, sticky="w", padx=6, pady=4)
+        ttk.Checkbutton(ramka, text=t("tak"), variable=self.tow_zmiana_var).grid(row=7, column=1, sticky="w", padx=6, pady=4)
 
-        ttk.Label(ramka, text="ExifTool:").grid(row=8, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("ExifTool:")).grid(row=8, column=0, sticky="w", padx=6, pady=4)
         self.exiftool_var = tk.StringVar(value=cfg.get("exiftool", "exiftool.exe"))
         ttk.Entry(ramka, textvariable=self.exiftool_var, width=60).grid(row=8, column=1, padx=6, pady=4)
 
-        ttk.Label(ramka, text="Tryb tmp (1-4):").grid(row=9, column=0, sticky="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Tryb tmp (1-4):")).grid(row=9, column=0, sticky="w", padx=6, pady=4)
         self.tryb_tmp_var = tk.StringVar(value=str(cfg.get("tryb_tmp", 1)))
         ttk.Combobox(ramka, textvariable=self.tryb_tmp_var, values=["1", "2", "3", "4"], state="readonly").grid(row=9, column=1, sticky="w", padx=6, pady=4)
 
         self.czysc_tmp_var = tk.BooleanVar(value=bool(cfg.get("czyszczenie_tmp", False)))
-        ttk.Checkbutton(ramka, text="Czysc tmp po decyzji", variable=self.czysc_tmp_var).grid(row=10, column=0, columnspan=2, sticky="w", padx=6, pady=4)
+        ttk.Checkbutton(ramka, text=t("Czysc tmp po decyzji"), variable=self.czysc_tmp_var).grid(row=10, column=0, columnspan=2, sticky="w", padx=6, pady=4)
 
         self.p5_var = tk.BooleanVar(value=bool(cfg.get("p5_do_folderu", True)))
-        ttk.Checkbutton(ramka, text="P5 do folderu p5", variable=self.p5_var).grid(row=11, column=0, columnspan=2, sticky="w", padx=6, pady=4)
+        ttk.Checkbutton(ramka, text=t("P5 do folderu p5"), variable=self.p5_var).grid(row=11, column=0, columnspan=2, sticky="w", padx=6, pady=4)
 
-        ttk.Button(ramka, text="Zarzadzaj folderami zrodlowymi", command=self._zarzadzaj_folderami).grid(row=12, column=0, columnspan=2, pady=4)
-        ttk.Button(ramka, text="Zapisz ustawienia", command=self._zapisz_ustawienia).grid(row=13, column=0, columnspan=2, pady=10)
+        ttk.Button(ramka, text=t("Zarzadzaj folderami zrodlowymi"), command=self._zarzadzaj_folderami).grid(row=12, column=0, columnspan=2, pady=4)
+
+        ttk.Label(ramka, text=t("Jezyk:")).grid(row=13, column=0, sticky="w", padx=6, pady=4)
+        self.jezyk_var = tk.StringVar(value=jezyk.NAZWY_JEZYKOW[jezyk.JEZYK])
+        ttk.Combobox(ramka, textvariable=self.jezyk_var,
+                     values=[jezyk.NAZWY_JEZYKOW["pl"], jezyk.NAZWY_JEZYKOW["en"]],
+                     state="readonly").grid(row=13, column=1, sticky="w", padx=6, pady=4)
+
+        ttk.Button(ramka, text=t("Zapisz ustawienia"), command=self._zapisz_ustawienia).grid(row=14, column=0, columnspan=2, pady=10)
 
     def _zakladka_zakres(self):
         ramka = ttk.Frame(self.notebook)
-        self.notebook.add(ramka, text="Zakres eksportu")
+        self.notebook.add(ramka, text=t("Zakres eksportu"))
         try:
             cfg = config.wczytaj(self._zestaw())
         except Exception as e:
-            ttk.Label(ramka, text=f"Blad: {e}").pack()
+            ttk.Label(ramka, text=t(f"Blad: {e}")).pack()
             return
         duplikaty = config.poziomy_duplikatow(cfg)
         pomin = set(cfg.get("eksport_pomin_poziomy") or [])
-        ttk.Label(ramka, text="Stan kazdego poziomu: D = duplikat, U = unikat, X = nie kopiuj").pack(anchor="w", padx=6, pady=4)
+        ttk.Label(ramka, text=t("Stan kazdego poziomu: D = duplikat, U = unikat, X = nie kopiuj")).pack(anchor="w", padx=6, pady=4)
         self.zakres_vars = {}
         for p in range(1, 6):
             if p in pomin:
@@ -237,14 +254,14 @@ class Aplikacja(tk.Tk):
                 stan = "U"
             f = ttk.Frame(ramka)
             f.pack(fill="x", padx=6, pady=2)
-            ttk.Label(f, text=f"P{p}").pack(side="left", padx=4)
+            ttk.Label(f, text=t(f"P{p}")).pack(side="left", padx=4)
             v = tk.StringVar(value=stan)
             self.zakres_vars[p] = v
             ttk.Combobox(f, textvariable=v, values=["D", "U", "X"], state="readonly", width=5).pack(side="left", padx=4)
         self.inne_var = tk.BooleanVar(value=cfg.get("eksport_inne", True))
-        ttk.Checkbutton(ramka, text="Kopiuj pliki spoza listy zdjec (inne)",
+        ttk.Checkbutton(ramka, text=t("Kopiuj pliki spoza listy zdjec (inne)"),
                         variable=self.inne_var).pack(anchor="w", padx=6, pady=4)
-        ttk.Button(ramka, text="Zapisz zakres", command=self._zapisz_zakres).pack(pady=10)
+        ttk.Button(ramka, text=t("Zapisz zakres"), command=self._zapisz_zakres).pack(pady=10)
 
     # ------------------------- helpers -------------------------
     def _zestaw(self):
@@ -270,11 +287,11 @@ class Aplikacja(tk.Tk):
 
     def _uruchom(self, args):
         if self.watek and self.watek.is_alive():
-            messagebox.showwarning("Zajete", "Poczekaj na zakonczenie poprzedniej operacji.")
+            messagebox.showwarning(t("Zajete"), t("Poczekaj na zakonczenie poprzedniej operacji."))
             return
         a = [str(x) if not callable(x) else x() for x in args]
         self._log(f">>> {' '.join(a)}")
-        self._pasek("Pracuje...")
+        self._pasek(t("Pracuje..."))
 
         def worker():
             try:
@@ -283,9 +300,10 @@ class Aplikacja(tk.Tk):
                 for line in p.stdout:
                     self.kolejka.put(line.rstrip())
                 p.wait()
-                self.kolejka.put(f"--- zakonczono (kod {p.returncode}) ---")
+                self.kolejka.put(tl(f"--- zakonczono (kod {p.returncode}) ---",
+                                    f"--- finished (code {p.returncode}) ---"))
             except Exception as e:
-                self.kolejka.put(f"BLAD: {e}")
+                self.kolejka.put(tl(f"BLAD: {e}", f"ERROR: {e}"))
             finally:
                 self.kolejka.put(None)
 
@@ -297,7 +315,7 @@ class Aplikacja(tk.Tk):
             while True:
                 line = self.kolejka.get_nowait()
                 if line is None:
-                    self._pasek("Gotowe.")
+                    self._pasek(t("Gotowe."))
                     self.watek = None
                 else:
                     self._log(line)
@@ -308,7 +326,7 @@ class Aplikacja(tk.Tk):
     def _uruchom_potok(self):
         nazwa = self._zestaw()
         if not nazwa:
-            messagebox.showwarning("Uwaga", "Wybierz najpierw zestaw.")
+            messagebox.showwarning(t("Uwaga"), t("Wybierz najpierw zestaw."))
             return
         self._uruchom(["zestaw.py", "--zestaw", nazwa, "--potok"])
 
@@ -324,7 +342,7 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(self._zestaw())
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
         cfg["efekt"] = self.efekt_var.get()
         cfg["tmp"] = self.tmp_var.get()
@@ -339,16 +357,23 @@ class Aplikacja(tk.Tk):
         cfg["p5_do_folderu"] = bool(self.p5_var.get())
         problemy = [t for poziom, t in config.sprawdz(cfg) if poziom == "BŁĄD"]
         if problemy:
-            messagebox.showerror("Blad", "Ustawienia sa bledne:\n    " + "\n    ".join(problemy))
+            messagebox.showerror(t("Blad"), t("Ustawienia sa bledne:\n    ") + "\n    ".join(t(p) for p in problemy))
             return
         config.zapisz(cfg)
-        messagebox.showinfo("OK", "Zapisano ustawienia.")
+        nowy_jezyk = "pl" if self.jezyk_var.get() == jezyk.NAZWY_JEZYKOW["pl"] else "en"
+        if nowy_jezyk != jezyk.JEZYK:
+            config.zapisz_jezyk(nowy_jezyk)
+            jezyk.ustaw(nowy_jezyk)
+            self._przebuduj()
+            messagebox.showinfo(t("OK"), t("Jezyk zostal zmieniony."))
+        else:
+            messagebox.showinfo(t("OK"), t("Zapisano ustawienia."))
 
     def _zapisz_zakres(self):
         try:
             cfg = config.wczytaj(self._zestaw())
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
         dup = set()
         pomin = set()
@@ -363,7 +388,7 @@ class Aplikacja(tk.Tk):
         cfg["eksport_max_poziom"] = max(dup) if dup else 0
         cfg["eksport_inne"] = bool(self.inne_var.get())
         config.zapisz(cfg)
-        messagebox.showinfo("OK", "Zapisano zakres.")
+        messagebox.showinfo(t("OK"), t("Zapisano zakres."))
 
     # ------------------------- refreshing on set change -------------------------
 
@@ -377,7 +402,8 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", f"Nie mozna wczytac configu zestawu {nazwa}: {e}")
+            messagebox.showerror(t("Blad"), tl(f"Nie mozna wczytac configu zestawu {nazwa}: {e}",
+                            f"Cannot load the set config {nazwa}: {e}"))
             return
         self._ustaw_pola_ustawien(cfg)
         self._ustaw_pola_zakresu(cfg)
@@ -414,11 +440,11 @@ class Aplikacja(tk.Tk):
 
     def _nowy_zestaw(self):
         okno = tk.Toplevel(self)
-        okno.title("Nowy zestaw")
+        okno.title(t("Nowy zestaw"))
         okno.geometry("520x320")
         pola = {}
         def rzad(row, etykieta, domyslna=""):
-            ttk.Label(okno, text=etykieta).grid(row=row, column=0, sticky="w", padx=6, pady=4)
+            ttk.Label(okno, text=t(etykieta)).grid(row=row, column=0, sticky="w", padx=6, pady=4)
             v = tk.StringVar(value=domyslna)
             ttk.Entry(okno, textvariable=v, width=52).grid(row=row, column=1, padx=6, pady=4)
             pola[etykieta] = v
@@ -428,9 +454,9 @@ class Aplikacja(tk.Tk):
         v_root = rzad(1, "Folder ze zdjeciami")
         v_efekt = rzad(2, "Folder wynikowy")
         v_tmp = rzad(3, "Folder tmp")
-        ttk.Button(okno, text="Przegladaj zdjecia", command=lambda: v_root.set(filedialog.askdirectory() or v_root.get())).grid(row=1, column=2, padx=4)
-        ttk.Button(okno, text="Przegladaj wynikowy", command=lambda: v_efekt.set(filedialog.askdirectory() or v_efekt.get())).grid(row=2, column=2, padx=4)
-        ttk.Button(okno, text="Przegladaj tmp", command=lambda: v_tmp.set(filedialog.askdirectory() or v_tmp.get())).grid(row=3, column=2, padx=4)
+        ttk.Button(okno, text=t("Przegladaj zdjecia"), command=lambda: v_root.set(filedialog.askdirectory() or v_root.get())).grid(row=1, column=2, padx=4)
+        ttk.Button(okno, text=t("Przegladaj wynikowy"), command=lambda: v_efekt.set(filedialog.askdirectory() or v_efekt.get())).grid(row=2, column=2, padx=4)
+        ttk.Button(okno, text=t("Przegladaj tmp"), command=lambda: v_tmp.set(filedialog.askdirectory() or v_tmp.get())).grid(row=3, column=2, padx=4)
 
         def utworz():
             nazwa = pola["Nazwa zestawu"].get().strip()
@@ -440,34 +466,39 @@ class Aplikacja(tk.Tk):
             if root:
                 zajete = zestaw.zestawy_z_folderem(root)
                 if zajete:
-                    if not messagebox.askyesno("Uwaga", f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\nUtworzyc nowy, niezalezny zestaw mimo to?"):
+                    if not messagebox.askyesno(
+                            t("Uwaga"),
+                            tl(f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\n"
+                               "Utworzyc nowy, niezalezny zestaw mimo to?",
+                               f"This folder is already a source of set: {', '.join(zajete)}.\n"
+                               "Create a new independent set anyway?")):
                         return
             try:
                 zestaw.utworz_zestaw(nazwa, root, efekt, tmp)
             except Exception as e:
-                messagebox.showerror("Blad", str(e))
+                messagebox.showerror(t("Blad"), str(e))
                 return
-            messagebox.showinfo("OK", f"Utworzono zestaw {nazwa}")
+            messagebox.showinfo(t("OK"), tl(f"Utworzono zestaw {nazwa}", f"Created set {nazwa}"))
             okno.destroy()
             self._odswiez_zestawy()
             self.zestaw_var.set(nazwa)
 
-        ttk.Button(okno, text="Utworz", command=utworz).grid(row=5, column=0, columnspan=3, pady=12)
+        ttk.Button(okno, text=t("Utworz"), command=utworz).grid(row=5, column=0, columnspan=3, pady=12)
 
     def _dodaj_folder(self):
         nazwa = self._zestaw()
         if not nazwa:
             return
-        sciezka = filedialog.askdirectory(title="Folder ze zdjeciami")
+        sciezka = filedialog.askdirectory(title=t("Folder ze zdjeciami"))
         if not sciezka:
             return
         zajete = [n for n in zestaw.zestawy_z_folderem(sciezka) if n != nazwa]
         if zajete:
-            if not messagebox.askyesno("Uwaga", f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\nDodac mimo to?"):
+            if not messagebox.askyesno(t("Uwaga"), tl(f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\nDodac mimo to?",
+                               f"This folder is already a source of set: {', '.join(zajete)}.\nAdd anyway?")):
                 return
         domyslna = zestaw.etykieta_folderu(sciezka)
-        etykieta = simpledialog.askstring("Etykieta folderu",
-                                          "Etykieta (uzywana w nazwach i raportach):",
+        etykieta = simpledialog.askstring(t("Etykieta folderu"), t("Etykieta (uzywana w nazwach i raportach):"),
                                           initialvalue=domyslna, parent=self)
         if etykieta is None:
             return
@@ -475,9 +506,10 @@ class Aplikacja(tk.Tk):
         try:
             numer = zestaw.dodaj_zrodlo(nazwa, sciezka, etykieta)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
-        if messagebox.askyesno("OK", f"Dodano folder {numer}. Uruchomic aktualizacje teraz?"):
+        if messagebox.askyesno(t("OK"), tl(f"Dodano folder {numer}. Uruchomic aktualizacje teraz?",
+                               f"Folder {numer} added. Run the update now?")):
             self._uruchom_konsola("menu.py", nazwa)
         self._odswiez_zestawy()
 
@@ -504,9 +536,9 @@ class Aplikacja(tk.Tk):
             self.podglad_text.config(state="disabled")
         except Exception as e:
             if cicho:
-                self._log(f"Podglad: {e}")
+                self._log(tl(f"Podglad: {e}", f"Preview: {e}"))
             else:
-                messagebox.showerror("Blad", str(e))
+                messagebox.showerror(t("Blad"), str(e))
 
     def _podglad_linie(self, c, cfg, nazwa):
         pliki = c.execute("SELECT COUNT(*) FROM pliki").fetchone()[0]
@@ -525,107 +557,129 @@ class Aplikacja(tk.Tk):
         data_grup = data_grup_wiersz[0] if data_grup_wiersz else ""
 
         linie = []
-        linie.append(f"Zestaw: {nazwa}")
-        linie.append(f"Pliki w bazie: {pliki}, z hashem: {z_hashem}, EXIF: {exif}, spoza listy zdjec: {inne}")
-        linie.append(f"Zdjecia (ID): {zdjec}, konflikty: {konf}, niepotwierdzone P5 (pliki): {p5}")
-        linie.append(f"Decyzje: {dec}, niezastosowane: {nowe_dec}")
-        linie.append(f"Ostatnie grupowanie: {data_grup or 'nie wykonano'}")
-        linie.append(f"Eksport: {eks} rekordow")
+        linie.append(tl(f"Zestaw: {nazwa}", f"Set: {nazwa}"))
+        linie.append(tl(
+            f"Pliki w bazie: {pliki}, z hashem: {z_hashem}, EXIF: {exif}, spoza listy zdjec: {inne}",
+            f"Files in database: {pliki}, with hash: {z_hashem}, EXIF: {exif}, outside the photo list: {inne}"))
+        linie.append(tl(
+            f"Zdjecia (ID): {zdjec}, konflikty: {konf}, niepotwierdzone P5 (pliki): {p5}",
+            f"Photos (ID): {zdjec}, conflicts: {konf}, unconfirmed P5 (files): {p5}"))
+        linie.append(tl(f"Decyzje: {dec}, niezastosowane: {nowe_dec}",
+                        f"Decisions: {dec}, not applied: {nowe_dec}"))
+        linie.append(tl(f"Ostatnie grupowanie: {data_grup or 'nie wykonano'}",
+                        f"Last grouping: {data_grup or 'not run'}"))
+        linie.append(tl(f"Eksport: {eks} rekordow", f"Export: {eks} records"))
         zapisane = wersje.lista_wersji(nazwa)
         if zapisane:
             ostatnia = datetime.fromtimestamp(zapisane[0][2]).strftime("%Y-%m-%d %H:%M")
-            linie.append(f"Zapisane wersje bazy: {len(zapisane)} (ostatnia {ostatnia})")
+            linie.append(tl(f"Zapisane wersje bazy: {len(zapisane)} (ostatnia {ostatnia})",
+                            f"Saved database versions: {len(zapisane)} (latest {ostatnia})"))
         stare = menu.stare_wersje_plikow()
         if stare:
-            linie.append(f"[UWAGA] Stare wersje plikow: {', '.join(stare)}")
+            linie.append(tl(f"[UWAGA] Stare wersje plikow: {', '.join(stare)}",
+                            f"[WARNING] Old file versions: {', '.join(stare)}"))
         for poziom, tekst in config.sprawdz(cfg):
-            linie.append(f"[{poziom}] {tekst}")
+            linie.append(f"[{t(poziom)}] {t(tekst)}")
 
-        rodzaj = self.podglad_rodzaj.get() if hasattr(self, "podglad_rodzaj") else "Stan ogolny"
-        if rodzaj == "Pliki i rozszerzenia":
+        rodzaj = self.podglad_rodzaj.get() if hasattr(self, "podglad_rodzaj") else t("Stan ogolny")
+        if rodzaj == t("Pliki i rozszerzenia"):
             linie += self._podglad_pliki(c)
-        elif rodzaj == "Zdjecia i poziomy":
+        elif rodzaj == t("Zdjecia i poziomy"):
             linie += self._podglad_zdjecia(c)
-        elif rodzaj == "Rozklad wielkosci":
+        elif rodzaj == t("Rozklad wielkosci"):
             linie += self._podglad_grupy(c)
-        elif rodzaj == "Decyzje":
+        elif rodzaj == t("Decyzje"):
             linie += self._podglad_decyzje(c)
-        elif rodzaj == "Stan eksportu":
+        elif rodzaj == t("Stan eksportu"):
             linie += self._podglad_eksport(c, cfg)
         return linie
 
     def _podglad_pliki(self, c):
         linie = []
         n, b = c.execute("SELECT COUNT(*), COALESCE(SUM(rozmiar),0) FROM pliki").fetchone()
-        linie.append(f"\nPliki: {n}, razem {(b or 0) / 1e9:.1f} GB")
+        linie.append(tl(f"\nPliki: {n}, razem {(b or 0) / 1e9:.1f} GB",
+                        f"\nFiles: {n}, total {(b or 0) / 1e9:.1f} GB"))
         for e, k, s in c.execute("SELECT rozszerzenie, COUNT(*), SUM(rozmiar) FROM pliki "
                                  "GROUP BY rozszerzenie ORDER BY 2 DESC"):
-            linie.append(f"  {e or '':8} {k:7} plikow {(s or 0) / 1e9:>10.1f} GB")
+            linie.append(tl(f"  {e or '':8} {k:7} plikow {(s or 0) / 1e9:>10.1f} GB",
+                            f"  {e or '':8} {k:7} files  {(s or 0) / 1e9:>10.1f} GB"))
         zh, uh = c.execute("SELECT COUNT(hash), COUNT(DISTINCT hash) FROM pliki").fetchone()
-        linie.append(f"Z hashem: {zh}, roznych zawartosci wsrod nich: {uh}")
+        linie.append(tl(f"Z hashem: {zh}, roznych zawartosci wsrod nich: {uh}",
+                        f"With hash: {zh}, different contents among them: {uh}"))
         return linie
 
     def _podglad_zdjecia(self, c):
-        linie = ["\nPliki wg roli i poziomu:"]
-        nazwy = {0: "oryginal", 1: "P1 identyczne", 2: "P2 ten sam RAW",
-                 3: "P3 numery aparatu", 4: "P4 czas lub reczne", 5: "P5 do sprawdzenia",
-                 None: "konflikt"}
+        linie = [tl("\nPliki wg roli i poziomu:", "\nFiles by role and level:")]
+        nazwy = {0: tl("oryginal", "original"), 1: tl("P1 identyczne", "P1 identical"),
+                 2: tl("P2 ten sam RAW", "P2 same RAW"), 3: tl("P3 numery aparatu", "P3 camera numbers"),
+                 4: tl("P4 czas lub reczne", "P4 time or manual"),
+                 5: tl("P5 do sprawdzenia", "P5 to review"), None: tl("konflikt", "conflict")}
         for poziom, k, s in c.execute(
                 "SELECT a.poziom, COUNT(*), SUM(p.rozmiar) FROM przypisania a "
                 "JOIN pliki p ON p.id = a.plik_id GROUP BY a.poziom ORDER BY a.poziom"):
             linie.append(f"  {nazwy.get(poziom, poziom):20} {k:7} {(s or 0) / 1e9:>10.1f} GB")
-        linie.append("Dowody (pliki, ktore nie sa oryginalami):")
+        linie.append(tl("Dowody (pliki, ktore nie sa oryginalami):",
+                        "Evidence (files that are not originals):"))
         for d, k in c.execute("SELECT dowod, COUNT(*) FROM przypisania WHERE poziom > 1 "
                               "GROUP BY dowod ORDER BY 2 DESC"):
             linie.append(f"  {d or '':20} {k}")
         return linie
 
     def _podglad_grupy(self, c):
-        linie = ["\nIle roznych zawartosci ma jedno zdjecie:"]
+        linie = [tl("\nIle roznych zawartosci ma jedno zdjecie:",
+                    "\nHow many different contents one photo has:")]
         zawartosci = Counter()
         for (n,) in c.execute("SELECT COUNT(DISTINCT COALESCE(p.hash, 'id' || p.id)) "
                               "FROM przypisania a JOIN pliki p ON p.id = a.plik_id "
                               "GROUP BY a.zdjecie_id"):
             zawartosci[n] += 1
         for k in sorted(zawartosci):
-            linie.append(f"  {k:3} -> {zawartosci[k]} zdjec")
-        linie.append("Najwieksze zdjecia wg liczby plikow:")
+            linie.append(tl(f"  {k:3} -> {zawartosci[k]} zdjec",
+                            f"  {k:3} -> {zawartosci[k]} photos"))
+        linie.append(tl("Najwieksze zdjecia wg liczby plikow:",
+                        "Largest photos by file count:"))
         for zid, n, nazwa in c.execute(
                 "SELECT a.zdjecie_id, COUNT(*), p.nazwa FROM przypisania a "
                 "JOIN zdjecia z ON z.id = a.zdjecie_id JOIN pliki p ON p.id = z.oryginal_plik_id "
                 "GROUP BY a.zdjecie_id ORDER BY 2 DESC LIMIT 5"):
-            linie.append(f"  zdjecie {zid:06d}: {n} plikow, oryginal {nazwa}")
+            linie.append(tl(f"  zdjecie {zid:06d}: {n} plikow, oryginal {nazwa}",
+                            f"  photo {zid:06d}: {n} files, original {nazwa}"))
         odzysk = c.execute("SELECT SUM(p.rozmiar) FROM przypisania a "
                            "JOIN pliki p ON p.id = a.plik_id WHERE a.poziom = 1").fetchone()[0]
-        linie.append(f"Dokladne kopie (P1) zajmuja razem {(odzysk or 0) / 1e9:.1f} GB.")
+        linie.append(tl(f"Dokladne kopie (P1) zajmuja razem {(odzysk or 0) / 1e9:.1f} GB.",
+                        f"Exact copies (P1) take {(odzysk or 0) / 1e9:.1f} GB in total."))
         return linie
 
     def _podglad_decyzje(self, c):
-        linie = ["\nZapisane decyzje:"]
+        linie = [tl("\nZapisane decyzje:", "\nSaved decisions:")]
         jest = False
         for typ, k in c.execute("SELECT typ, COUNT(*) FROM decyzje GROUP BY typ"):
             linie.append(f"  {typ:10} {k}")
             jest = True
         if not jest:
-            linie.append("  brak decyzji")
+            linie.append(tl("  brak decyzji", "  no decisions"))
         return linie
 
     def _podglad_eksport(self, c, cfg):
         linie = []
         n = c.execute("SELECT COUNT(*) FROM eksport").fetchone()[0]
         if not n:
-            linie.append("\nEksport jeszcze nie zostal wykonany.")
+            linie.append(tl("\nEksport jeszcze nie zostal wykonany.",
+                            "\nExport has not been run yet."))
             return linie
         ostatnia = c.execute("SELECT MAX(data) FROM eksport").fetchone()[0]
-        linie.append(f"\nRekordow eksportu: {n}, ostatnia zmiana: {ostatnia or ''}")
+        linie.append(tl(f"\nRekordow eksportu: {n}, ostatnia zmiana: {ostatnia or ''}",
+                        f"\nExport records: {n}, last change: {ostatnia or ''}"))
         for rola, k in c.execute("SELECT rola, COUNT(*) FROM eksport GROUP BY rola"):
             linie.append(f"  {rola or '':5} {k}")
-        linie.append(f"Folder wynikowy: {cfg.get('efekt')}")
+        linie.append(tl(f"Folder wynikowy: {cfg.get('efekt')}",
+                        f"Output folder: {cfg.get('efekt')}"))
         brak = 0
         for (sciezka,) in c.execute("SELECT sciezka_docelowa FROM eksport ORDER BY RANDOM() LIMIT 300"):
             if not os.path.exists(sciezka):
                 brak += 1
-        linie.append(f"Probka 300 plikow: brakuje na dysku {brak}. Pelna kontrole robi eksport.py --kontrola.")
+        linie.append(tl(f"Probka 300 plikow: brakuje na dysku {brak}. Pelna kontrole robi eksport.py --kontrola.",
+                        f"Sample of 300 files: {brak} missing on disk. The full check is done by eksport.py --kontrola."))
         return linie
 
     # ------------------------- diagnostics -------------------------
@@ -636,7 +690,7 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            linie.append(f"Blad configu: {e}")
+            linie.append(tl(f"Blad configu: {e}", f"Config error: {e}"))
             self._log("\n".join(linie))
             return
         exe = config.exiftool_sciezka(cfg)
@@ -644,13 +698,15 @@ class Aplikacja(tk.Tk):
             try:
                 wersja = subprocess.run([exe, "-ver"], capture_output=True, text=True).stdout.strip()
             except OSError:
-                wersja = "nie uruchamia sie"
-            linie.append(f"ExifTool: {exe} (wersja {wersja})")
+                wersja = tl("nie uruchamia sie", "does not start")
+            linie.append(tl(f"ExifTool: {exe} (wersja {wersja})",
+                            f"ExifTool: {exe} (version {wersja})"))
         else:
-            linie.append("ExifTool: NIE ZNALEZIONO")
+            linie.append(tl("ExifTool: NIE ZNALEZIONO", "ExifTool: NOT FOUND"))
         for z in cfg["zrodla"]:
-            dost = "dostepny" if os.path.isdir(z["sciezka"]) else "NIEDOSTEPNY"
-            linie.append(f"Folder {z['id']}: {z['sciezka']} [{dost}]")
+            dost = tl("dostepny", "available") if os.path.isdir(z["sciezka"]) else tl("NIEDOSTEPNY", "UNAVAILABLE")
+            linie.append(tl(f"Folder {z['id']}: {z['sciezka']} [{dost}]",
+                            f"Folder {z['id']}: {z['sciezka']} [{dost}]"))
         rodzic = cfg.get("efekt") or ""
         while rodzic and not os.path.exists(rodzic):
             nowy = os.path.dirname(rodzic)
@@ -658,40 +714,44 @@ class Aplikacja(tk.Tk):
                 break
             rodzic = nowy
         if rodzic and os.path.exists(rodzic):
-            linie.append(f"Wolne miejsce przy folderze wynikowym: {shutil.disk_usage(rodzic).free / 1e9:.1f} GB")
+            linie.append(tl(f"Wolne miejsce przy folderze wynikowym: {shutil.disk_usage(rodzic).free / 1e9:.1f} GB",
+                            f"Free space next to the output folder: {shutil.disk_usage(rodzic).free / 1e9:.1f} GB"))
         sciezka = config.sciezka_bazy(nazwa)
         if os.path.exists(sciezka):
             c = baza.polacz(sciezka)
             try:
                 wynik = c.execute("PRAGMA quick_check").fetchone()[0]
-                linie.append(f"Baza: wersja schematu {baza.wersja(c)}, kontrola spojnosci: {wynik}")
+                linie.append(tl(f"Baza: wersja schematu {baza.wersja(c)}, kontrola spojnosci: {wynik}",
+                                f"Database: schema version {baza.wersja(c)}, consistency check: {wynik}"))
             except sqlite3.Error as e:
-                linie.append(f"Baza: BLAD {e}")
+                linie.append(tl(f"Baza: BLAD {e}", f"Database: ERROR {e}"))
             finally:
                 c.close()
         else:
-            linie.append("Baza: jeszcze nie istnieje")
-        linie.append("Ustawienia:")
+            linie.append(tl("Baza: jeszcze nie istnieje", "Database: does not exist yet"))
+        linie.append(tl("Ustawienia:", "Settings:"))
         wyniki = config.sprawdz(cfg)
         if not wyniki:
-            linie.append("  wszystko w porzadku")
+            linie.append(tl("  wszystko w porzadku", "  everything is fine"))
         for poziom, tekst in wyniki:
-            linie.append(f"  [{poziom}] {tekst}")
-        linie.append("Pliki programu:")
+            linie.append(f"  [{t(poziom)}] {t(tekst)}")
+        linie.append(tl("Pliki programu:", "Program files:"))
         for plik, znacznik in menu.WERSJE_PLIKOW.items():
             p = os.path.join(PROGRAM, plik)
             if not os.path.exists(p):
-                linie.append(f"  [BRAK]         {plik}")
+                linie.append(tl(f"  [BRAK]         {plik}", f"  [MISSING]      {plik}"))
                 continue
             with open(p, encoding="utf-8") as f:
                 tekst = f.read()
             pierwsza = next((l.strip() for l in tekst.splitlines() if l.strip()), "")
             if pierwsza.lower() in ("python", "py", "```", "```python"):
-                linie.append(f"  [BLAD]         {plik}: w pierwszej linijce jest etykieta kodu")
+                linie.append(tl(f"  [BLAD]         {plik}: w pierwszej linijce jest etykieta kodu",
+                                f"  [ERROR]        {plik}: the first line is a code fence"))
             elif znacznik not in tekst:
-                linie.append(f"  [STARA WERSJA] {plik}")
+                linie.append(tl(f"  [STARA WERSJA] {plik}", f"  [OLD VERSION]  {plik}"))
             else:
-                linie.append(f"  [OK]           {plik} ({len(tekst.splitlines())} linii)")
+                linie.append(tl(f"  [OK]           {plik} ({len(tekst.splitlines())} linii)",
+                                f"  [OK]           {plik} ({len(tekst.splitlines())} lines)"))
         self._log("\n".join(linie))
 
     def _gdzie_co_jest(self):
@@ -699,25 +759,29 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
-        linie = [f"Ustawienia zestawu: {config.sciezka_configu(nazwa)}"]
+        linie = [tl(f"Ustawienia zestawu: {config.sciezka_configu(nazwa)}",
+                    f"Set settings: {config.sciezka_configu(nazwa)}")]
         for klucz in ("efekt", "tmp", "exiftool", "metoda_eksportu", "tryb_tmp",
                       "czyszczenie_tmp", "najnizszy_poziom_auto", "p5_do_folderu"):
             linie.append(f"  {klucz:22} = {cfg.get(klucz)}")
         for z in cfg["zrodla"]:
-            linie.append(f"  zrodlo {z['id']:<15} = {z['sciezka']}")
+            linie.append(tl(f"  zrodlo {z['id']:<15} = {z['sciezka']}",
+                            f"  source {z['id']:<15} = {z['sciezka']}"))
         linie.append(f"  {'ranking_formatow':22} = {cfg['ranking_formatow']}")
         linie.append(f"  {'ignoruj_wzorce':22} = {cfg['ignoruj_wzorce']}")
         linie.append(f"  {'rozszerzenia_zdjec':22} = {cfg['rozszerzenia_zdjec']}")
         linie.append(f"  {'rozszerzenia_towarzyszace':22} = {cfg.get('rozszerzenia_towarzyszace')}")
-        linie.append(f"Baza: {config.sciezka_bazy(nazwa)}")
-        linie.append(f"Raporty: {config.katalog_raportow(nazwa)}")
-        linie.append(f"Program: {PROGRAM}")
-        linie.append("Stale w kodzie (zmiana wymaga edycji pliku):")
+        linie.append(tl(f"Baza: {config.sciezka_bazy(nazwa)}", f"Database: {config.sciezka_bazy(nazwa)}"))
+        linie.append(tl(f"Raporty: {config.katalog_raportow(nazwa)}", f"Reports: {config.katalog_raportow(nazwa)}"))
+        linie.append(tl(f"Program: {PROGRAM}", f"Program: {PROGRAM}"))
+        linie.append(tl("Stale w kodzie (zmiana wymaga edycji pliku):",
+                        "Constants stored in code (changing them requires editing the file):"))
         for opis, plik, wzorzec in menu.STALE_W_KODZIE:
             nr = menu.znajdz_linie(plik, wzorzec)
-            linie.append(f"  {plik:16} linia {nr if nr else '?':<5} {opis}")
+            linie.append(tl(f"  {plik:16} linia {nr if nr else '?':<5} {t(opis)}",
+                            f"  {plik:16} line {nr if nr else '?':<5} {t(opis)}"))
         self._log("\n".join(linie))
 
     def _szczegoly_zestawu(self):
@@ -727,14 +791,14 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
-        linie = [f"Zestaw: {nazwa}",
-                 f"Config: {config.sciezka_configu(nazwa)}",
-                 f"Baza: {config.sciezka_bazy(nazwa)}",
-                 f"Folder wynikowy: {cfg.get('efekt')}",
-                 f"Folder tmp: {cfg.get('tmp')}",
-                 "Foldery zrodlowe:"]
+        linie = [tl(f"Zestaw: {nazwa}", f"Set: {nazwa}"),
+                 tl(f"Config: {config.sciezka_configu(nazwa)}", f"Config: {config.sciezka_configu(nazwa)}"),
+                 tl(f"Baza: {config.sciezka_bazy(nazwa)}", f"Database: {config.sciezka_bazy(nazwa)}"),
+                 tl(f"Folder wynikowy: {cfg.get('efekt')}", f"Output folder: {cfg.get('efekt')}"),
+                 tl(f"Folder tmp: {cfg.get('tmp')}", f"Tmp folder: {cfg.get('tmp')}"),
+                 tl("Foldery zrodlowe:", "Source folders:")]
         sciezka = config.sciezka_bazy(nazwa)
         if os.path.exists(sciezka):
             c = baza.polacz(sciezka)
@@ -742,18 +806,21 @@ class Aplikacja(tk.Tk):
                 for z in cfg["zrodla"]:
                     n = c.execute("SELECT COUNT(*) FROM pliki WHERE zrodlo_id = ?",
                                   (z["id"],)).fetchone()[0]
-                    dost = "dostepny" if os.path.isdir(z["sciezka"]) else "NIEDOSTEPNY"
-                    linie.append(f"  {z['id']}. {z['etykieta']}: {z['sciezka']} "
-                                 f"[{dost}, plikow w bazie: {n}]")
+                    dost = tl("dostepny", "available") if os.path.isdir(z["sciezka"]) else tl("NIEDOSTEPNY", "UNAVAILABLE")
+                    linie.append(tl(f"  {z['id']}. {z['etykieta']}: {z['sciezka']} "
+                                    f"[{dost}, plikow w bazie: {n}]",
+                                    f"  {z['id']}. {z['etykieta']}: {z['sciezka']} "
+                                    f"[{dost}, files in database: {n}]"))
             finally:
                 c.close()
         else:
             for z in cfg["zrodla"]:
-                dost = "dostepny" if os.path.isdir(z["sciezka"]) else "NIEDOSTEPNY"
-                linie.append(f"  {z['id']}. {z['etykieta']}: {z['sciezka']} [{dost}, brak bazy]")
+                dost = tl("dostepny", "available") if os.path.isdir(z["sciezka"]) else tl("NIEDOSTEPNY", "UNAVAILABLE")
+                linie.append(tl(f"  {z['id']}. {z['etykieta']}: {z['sciezka']} [{dost}, brak bazy]",
+                                f"  {z['id']}. {z['etykieta']}: {z['sciezka']} [{dost}, no database]"))
 
         okno = tk.Toplevel(self)
-        okno.title(f"Szczegoly zestawu {nazwa}")
+        okno.title(t(f"Szczegoly zestawu {nazwa}"))
         okno.geometry("780x420")
         tekst = scrolledtext.ScrolledText(okno, state="normal")
         tekst.pack(fill="both", expand=True, padx=6, pady=6)
@@ -767,10 +834,10 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
         okno = tk.Toplevel(self)
-        okno.title("Foldery zrodlowe")
+        okno.title(t("Foldery zrodlowe"))
         okno.geometry("620x320")
         lista = tk.Listbox(okno, width=80)
         lista.pack(fill="both", expand=True, padx=6, pady=6)
@@ -779,9 +846,9 @@ class Aplikacja(tk.Tk):
             lista.delete(0, "end")
             cfg2 = config.wczytaj(nazwa)
             for z in cfg2["zrodla"]:
-                dost = "OK" if os.path.isdir(z["sciezka"]) else "BRAK"
-                wl = "" if z.get("wlaczony", True) else " [wyl]"
-                gl = " (glowny)" if z.get("glowny") else ""
+                dost = "OK" if os.path.isdir(z["sciezka"]) else tl("BRAK", "MISSING")
+                wl = "" if z.get("wlaczony", True) else tl(" [wyl]", " [off]")
+                gl = tl(" (glowny)", " (main)") if z.get("glowny") else ""
                 lista.insert("end", f"{z['id']}. {z['etykieta']}{gl}{wl}: {z['sciezka']} [{dost}]")
 
         def zmien_sciezke():
@@ -791,15 +858,15 @@ class Aplikacja(tk.Tk):
             idx = sel[0]
             cfg2 = config.wczytaj(nazwa)
             z = cfg2["zrodla"][idx]
-            nowa = filedialog.askdirectory(title="Nowa sciezka")
+            nowa = filedialog.askdirectory(title=t("Nowa sciezka"))
             if not nowa:
                 return
             z["sciezka"] = nowa
             try:
                 config.zapisz(cfg2)
-                messagebox.showinfo("OK", "Zapisano sciezke.")
+                messagebox.showinfo(t("OK"), t("Zapisano sciezke."))
             except Exception as e:
-                messagebox.showerror("Blad", str(e))
+                messagebox.showerror(t("Blad"), str(e))
             # check sample of files under the new path
             try:
                 c = baza.polacz(config.sciezka_bazy(nazwa))
@@ -819,48 +886,48 @@ class Aplikacja(tk.Tk):
             cfg2 = config.wczytaj(nazwa)
             z = cfg2["zrodla"][idx]
             if z.get("glowny"):
-                messagebox.showwarning("Uwaga", "Nie mozna wylaczyc folderu glownego.")
+                messagebox.showwarning(t("Uwaga"), t("Nie mozna wylaczyc folderu glownego."))
                 return
             z["wlaczony"] = not z.get("wlaczony", True)
             try:
                 config.zapisz(cfg2)
             except Exception as e:
-                messagebox.showerror("Blad", str(e))
+                messagebox.showerror(t("Blad"), str(e))
             odswiez()
 
         def dodaj():
-            sciezka = filedialog.askdirectory(title="Folder ze zdjeciami")
+            sciezka = filedialog.askdirectory(title=t("Folder ze zdjeciami"))
             if not sciezka:
                 return
             zajete = [n for n in zestaw.zestawy_z_folderem(sciezka) if n != nazwa]
             if zajete:
-                if not messagebox.askyesno("Uwaga", f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\nDodac mimo to?"):
+                if not messagebox.askyesno(t("Uwaga"), tl(f"Ten folder jest juz zrodlem zestawu: {', '.join(zajete)}.\nDodac mimo to?",
+                               f"This folder is already a source of set: {', '.join(zajete)}.\nAdd anyway?")):
                     return
             domyslna = zestaw.etykieta_folderu(sciezka)
-            etykieta = simpledialog.askstring("Etykieta folderu",
-                                              "Etykieta (uzywana w nazwach i raportach):",
+            etykieta = simpledialog.askstring(t("Etykieta folderu"), t("Etykieta (uzywana w nazwach i raportach):"),
                                               initialvalue=domyslna, parent=okno)
             if etykieta is None:
                 return
             etykieta = etykieta.strip() or domyslna
             try:
                 zestaw.dodaj_zrodlo(nazwa, sciezka, etykieta)
-                messagebox.showinfo("OK", "Dodano folder.")
+                messagebox.showinfo(t("OK"), t("Dodano folder."))
             except Exception as e:
-                messagebox.showerror("Blad", str(e))
+                messagebox.showerror(t("Blad"), str(e))
             odswiez()
 
         btns = ttk.Frame(okno)
         btns.pack(fill="x", padx=6, pady=6)
-        ttk.Button(btns, text="Zmien sciezke", command=zmien_sciezke).pack(side="left", padx=4)
-        ttk.Button(btns, text="Wlacz/wylacz", command=przelacz).pack(side="left", padx=4)
-        ttk.Button(btns, text="Dodaj folder", command=dodaj).pack(side="left", padx=4)
-        ttk.Button(btns, text="Odswiez", command=odswiez).pack(side="left", padx=4)
+        ttk.Button(btns, text=t("Zmien sciezke"), command=zmien_sciezke).pack(side="left", padx=4)
+        ttk.Button(btns, text=t("Wlacz/wylacz"), command=przelacz).pack(side="left", padx=4)
+        ttk.Button(btns, text=t("Dodaj folder"), command=dodaj).pack(side="left", padx=4)
+        ttk.Button(btns, text=t("Odswiez"), command=odswiez).pack(side="left", padx=4)
         odswiez()
 
     def _sprawdz_probke(self, cfg, c, zrodlo):
         if not os.path.isdir(zrodlo["sciezka"]):
-            self._log("Folder jest niedostepny, nie sprawdzono plikow.")
+            self._log(t("Folder jest niedostepny, nie sprawdzono plikow."))
             return
         wiersze = c.execute("SELECT sciezka_wzgl, rozmiar FROM pliki WHERE zrodlo_id = ?",
                             (zrodlo["id"],)).fetchall()
@@ -873,40 +940,44 @@ class Aplikacja(tk.Tk):
             if os.path.exists(p):
                 jest += 1
                 zgodne += os.path.getsize(p) == w["rozmiar"]
-        self._log(f"Probka {len(probka)} plikow: znaleziono {jest}, zgodny rozmiar {zgodne}.")
+        self._log(tl(f"Probka {len(probka)} plikow: znaleziono {jest}, zgodny rozmiar {zgodne}.",
+                     f"Sample of {len(probka)} files: found {jest}, matching size {zgodne}."))
         if jest < len(probka):
-            self._log("UWAGA: czesc plikow z bazy nie lezy pod ta sciezka.")
+            self._log(t("UWAGA: czesc plikow z bazy nie lezy pod ta sciezka."))
 
     # ------------------------- database versions -------------------------
 
     def _wersje_bazy(self):
         nazwa = self._zestaw()
         if not nazwa:
-            messagebox.showwarning("Uwaga", "Wybierz najpierw zestaw.")
+            messagebox.showwarning(t("Uwaga"), t("Wybierz najpierw zestaw."))
             return
         okno = tk.Toplevel(self)
-        okno.title("Wersje bazy")
+        okno.title(t("Wersje bazy"))
         okno.geometry("460x300")
-        ttk.Button(okno, text="Zapisz wersje teraz", command=lambda: self._uruchom(["wersje.py", "--zestaw", nazwa, "--migawka", "reczna"])).pack(pady=4)
-        ttk.Button(okno, text="Pokaz liste", command=lambda: self._uruchom(["wersje.py", "--zestaw", nazwa, "--lista"])).pack(pady=4)
+        ttk.Button(okno, text=t("Zapisz wersje teraz"), command=lambda: self._uruchom(["wersje.py", "--zestaw", nazwa, "--migawka", "reczna"])).pack(pady=4)
+        ttk.Button(okno, text=t("Pokaz liste"), command=lambda: self._uruchom(["wersje.py", "--zestaw", nazwa, "--lista"])).pack(pady=4)
 
         def porownaj():
-            plik = filedialog.askopenfilename(title="Wybierz wersje bazy", filetypes=[("baza", "*.db")])
+            plik = filedialog.askopenfilename(title=t("Wybierz wersje bazy"), filetypes=[(t("baza"), "*.db")])
             if plik:
                 self._uruchom(["wersje.py", "--zestaw", nazwa, "--porownaj", plik])
 
         def przywroc():
-            plik = filedialog.askopenfilename(title="Wybierz wersje bazy", filetypes=[("baza", "*.db")])
+            plik = filedialog.askopenfilename(title=t("Wybierz wersje bazy"), filetypes=[(t("baza"), "*.db")])
             if plik:
-                if not messagebox.askyesno("Przywroc",
-                                           "Zastapic biezaca baze wybrana wersja?\n"
-                                           "Biezacy stan zostanie najpierw zapisany jako migawka."):
+                if not messagebox.askyesno(
+                        t("Przywroc"),
+                        tl("Zastapic biezaca baze wybrana wersja?\n"
+                           "Biezacy stan zostanie najpierw zapisany jako migawka.",
+                           "Replace the current database with the selected version?\n"
+                           "The current state will first be saved as a snapshot.")):
                     return
                 self._uruchom(["wersje.py", "--zestaw", nazwa, "--przywroc", plik, "--tak"])
 
-        ttk.Button(okno, text="Porownaj z wybrana", command=porownaj).pack(pady=4)
-        ttk.Button(okno, text="Przywroc wybrana", command=przywroc).pack(pady=4)
-        ttk.Button(okno, text="Szczegoly zestawu", command=self._szczegoly_zestawu).pack(pady=4)
+        ttk.Button(okno, text=t("Porownaj z wybrana"), command=porownaj).pack(pady=4)
+        ttk.Button(okno, text=t("Przywroc wybrana"), command=przywroc).pack(pady=4)
+        ttk.Button(okno, text=t("Szczegoly zestawu"), command=self._szczegoly_zestawu).pack(pady=4)
 
     # ------------------------- hashes and export -------------------------
 
@@ -915,20 +986,20 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return None
         opcje = {}
         if wszystkie:
-            opcje["0. wszystkie foldery"] = 0
+            opcje[t("0. wszystkie foldery")] = 0
         for z in cfg["zrodla"]:
             opcje[f"{z['id']}. {z['etykieta']}: {z['sciezka']}"] = z["id"]
         if not opcje:
             return None
         okno = tk.Toplevel(self)
-        okno.title(tytul)
+        okno.title(t(tytul))
         okno.geometry("640x160")
         okno.grab_set()
-        ttk.Label(okno, text="Folder zrodlowy:").pack(anchor="w", padx=8, pady=6)
+        ttk.Label(okno, text=t("Folder zrodlowy:")).pack(anchor="w", padx=8, pady=6)
         var = tk.StringVar(value=next(iter(opcje)))
         ttk.Combobox(okno, textvariable=var, values=list(opcje), state="readonly", width=80).pack(fill="x", padx=8, pady=6)
         wynik = {"nr": None}
@@ -939,8 +1010,8 @@ class Aplikacja(tk.Tk):
 
         ramka = ttk.Frame(okno)
         ramka.pack(pady=8)
-        ttk.Button(ramka, text="OK", command=ok).pack(side="left", padx=4)
-        ttk.Button(ramka, text="Anuluj", command=okno.destroy).pack(side="left", padx=4)
+        ttk.Button(ramka, text=t("OK"), command=ok).pack(side="left", padx=4)
+        ttk.Button(ramka, text=t("Anuluj"), command=okno.destroy).pack(side="left", padx=4)
         okno.wait_window()
         return wynik["nr"]
 
@@ -951,9 +1022,12 @@ class Aplikacja(tk.Tk):
         nr = self._wybierz_folder("Hashe od nowa")
         if nr is None:
             return
-        if not messagebox.askyesno("Hashe od nowa",
-                                   f"Usunac zapisane hashe folderu {nr} i policzyc je od nowa?\n"
-                                   "Operacja moze trwac dlugo."):
+        if not messagebox.askyesno(
+                t("Hashe od nowa"),
+                tl(f"Usunac zapisane hashe folderu {nr} i policzyc je od nowa?\n"
+                   "Operacja moze trwac dlugo.",
+                   f"Delete saved hashes for folder {nr} and recompute them?\n"
+                   "This may take a long time.")):
             return
         self._uruchom(["hashe.py", "--zestaw", nazwa, "--zrodlo", str(nr), "--od-nowa", "--tak"])
 
@@ -976,15 +1050,20 @@ class Aplikacja(tk.Tk):
         try:
             cfg = config.wczytaj(nazwa)
         except Exception as e:
-            messagebox.showerror("Blad", str(e))
+            messagebox.showerror(t("Blad"), str(e))
             return
         metoda = cfg.get("metoda_eksportu", "kopiowanie")
         if metoda == "przenoszenie":
-            pytanie = ("UWAGA: przenoszenie USUNIE pliki z folderow zrodlowych.\n"
-                       "Baza nadal bedzie je opisywac jako zrodlo.\n\nKontynuowac?")
+            pytanie = tl(
+                "UWAGA: przenoszenie USUNIE pliki z folderow zrodlowych.\n"
+                "Baza nadal bedzie je opisywac jako zrodlo.\n\nKontynuowac?",
+                "WARNING: moving DELETES files from source folders.\n"
+                "The database will still describe them as the source.\n\nContinue?")
         else:
-            pytanie = f"Wykonac eksport metoda '{metoda}' do folderu:\n{cfg.get('efekt')}?"
-        if not messagebox.askyesno("Eksport", pytanie):
+            pytanie = tl(
+                f"Wykonac eksport metoda '{metoda}' do folderu:\n{cfg.get('efekt')}?",
+                f"Run the export using method '{t(metoda)}' to folder:\n{cfg.get('efekt')}?")
+        if not messagebox.askyesno(t("Eksport"), pytanie):
             return
         self._uruchom(["eksport.py", "--zestaw", nazwa, "--tak"])
 

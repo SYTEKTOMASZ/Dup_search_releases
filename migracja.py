@@ -9,6 +9,10 @@ from datetime import datetime
 
 import baza
 import config
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -23,7 +27,8 @@ KOLUMNY_EXIF = ("plik_id data subsek marka model numer_seryjny licznik_migawki "
 def pytaj(pytanie, domyslna, bez_pytan):
     if bez_pytan:
         return domyslna
-    odp = input(f"  {pytanie}\n    [Enter = {domyslna}]: ").strip().strip('"')
+    odp = input(tl(f"  {pytanie}\n    [Enter = {domyslna}]: ",
+                   f"  {t(pytanie)}\n    [Enter = {domyslna}]: ")).strip().strip('"')
     return odp or domyslna
 
 
@@ -50,7 +55,7 @@ def domyslna_stara():
 
 
 def blad(tekst):
-    print("\n  BŁĄD:", tekst)
+    wypisz("\n  BŁĄD:", tekst)
     sys.exit(1)
 
 
@@ -96,7 +101,7 @@ def wzgledna(sciezka, root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Migracja starej bazy do nowego zestawu")
+    parser = argparse.ArgumentParser(description=t("Migracja starej bazy do nowego zestawu"))
     parser.add_argument("--zestaw")
     parser.add_argument("--stara")
     parser.add_argument("--zrodlo")
@@ -106,10 +111,10 @@ def main():
     a = parser.parse_args()
     bp = a.bez_pytan
 
-    print("=" * 74)
-    print(" MIGRACJA STAREJ BAZY DO NOWEGO ZESTAWU")
-    print("=" * 74)
-    print(" Stara baza jest tylko czytana. Pliki ze zdjęciami nie są dotykane.\n")
+    wypisz("=" * 74)
+    wypisz(" MIGRACJA STAREJ BAZY DO NOWEGO ZESTAWU")
+    wypisz("=" * 74)
+    wypisz(" Stara baza jest tylko czytana. Pliki ze zdjęciami nie są dotykane.\n")
 
     nazwa = a.zestaw or pytaj("Nazwa zestawu", "Nepal", bp)
     if os.path.exists(config.sciezka_bazy(nazwa)):
@@ -118,7 +123,7 @@ def main():
 
     stara = a.stara or pytaj("Plik starej bazy", domyslna_stara(), bp)
     pliki, exif, ma_hash = wczytaj_stare(stara)
-    print(f"\n  Stara baza: {len(pliki)} plików, {len(exif)} wpisów EXIF, "
+    wypisz(f"\n  Stara baza: {len(pliki)} plików, {len(exif)} wpisów EXIF, "
           f"kolumna hash: {'tak' if ma_hash else 'nie'}")
 
     wzorce = config.DOMYSLNE["ignoruj_wzorce"]
@@ -127,7 +132,7 @@ def main():
         wzorzec = ignorowany(w[1], wzorce)
         (pominiete if wzorzec else zostaja).append((w, wzorzec))
     zostaja = [w for w, _ in zostaja]
-    print(f"  Do pominięcia (wzorce {wzorce}): {len(pominiete)}")
+    wypisz(f"  Do pominięcia (wzorce {wzorce}): {len(pominiete)}")
     if not zostaja:
         blad("Po odfiltrowaniu nie zostały żadne pliki.")
 
@@ -135,7 +140,7 @@ def main():
         wspolny = os.path.commonpath([w[2] for w in zostaja])
     except ValueError:
         wspolny = ""
-        print("  Pliki leżą na różnych dyskach. Wpisz folder główny ręcznie.")
+        wypisz("  Pliki leżą na różnych dyskach. Wpisz folder główny ręcznie.")
     root = a.zrodlo or pytaj("Folder główny ze zdjęciami (wspólny dla wszystkich plików)",
                              wspolny or "C:\\", bp)
     root = root.rstrip("\\/") if len(root) > 3 else root
@@ -236,23 +241,23 @@ def main():
     else:
         sprawdzenie = "folder główny jest niedostępny, pominięto sprawdzenie plików na dysku"
 
-    print("\n" + "=" * 74)
-    print(" MIGRACJA ZAKOŃCZONA")
-    print("=" * 74)
-    print(f"  Pliki:           {n_nowe} (stara baza: {len(pliki)}, pominięte: {len(pominiete)})")
-    print(f"  Hashe:           {h_nowe}")
-    print(f"  Wpisy EXIF:      {e_nowe}")
-    print(f"  Rozmiar razem:   {r_nowe / 1e9:.1f} GB")
-    print(f"  Kontrola dysku:  {sprawdzenie}")
-    print(f"  Baza:            {docelowa}")
-    print(f"  Konfiguracja:    {config.sciezka_configu(nazwa)}")
-    print(f"  Raport:          {raport}")
-    print("\n  Sprawdzenie ustawień:")
+    wypisz("\n" + "=" * 74)
+    wypisz(" MIGRACJA ZAKOŃCZONA")
+    wypisz("=" * 74)
+    wypisz(f"  Pliki:           {n_nowe} (stara baza: {len(pliki)}, pominięte: {len(pominiete)})")
+    wypisz(f"  Hashe:           {h_nowe}")
+    wypisz(f"  Wpisy EXIF:      {e_nowe}")
+    wypisz(f"  Rozmiar razem:   {r_nowe / 1e9:.1f} GB")
+    wypisz(f"  Kontrola dysku:  {sprawdzenie}")
+    wypisz(f"  Baza:            {docelowa}")
+    wypisz(f"  Konfiguracja:    {config.sciezka_configu(nazwa)}")
+    wypisz(f"  Raport:          {raport}")
+    wypisz("\n  Sprawdzenie ustawień:")
     wyniki = config.sprawdz(cfg)
     if not wyniki:
-        print("    wszystko w porządku")
+        wypisz("    wszystko w porządku")
     for poziom, tekst in wyniki:
-        print(f"    [{poziom}] {tekst}")
+        wypisz(f"    [{poziom}] {tekst}")
 
 
 if __name__ == "__main__":

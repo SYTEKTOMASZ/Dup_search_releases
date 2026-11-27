@@ -3,9 +3,12 @@ import os
 import shutil
 from datetime import datetime
 
+import jezyk
+
 # Program and dataset folders. Datasets are located next to the program folder.
 KATALOG_PROGRAMU = os.path.dirname(os.path.abspath(__file__))
 KATALOG_ZESTAWOW = os.path.join(os.path.dirname(KATALOG_PROGRAMU), "zestawy")
+PLIK_USTAWIEN = os.path.join(KATALOG_PROGRAMU, "ustawienia.json")
 
 METODY_EKSPORTU = ("kopiowanie", "przenoszenie", "dowiazania")
 
@@ -117,6 +120,38 @@ def zapisz(cfg, kopia=True):
         json.dump(cfg, f, indent=2, ensure_ascii=False)
 
 
+# --------------------------------------------------------- program settings
+
+def wczytaj_ustawienia():
+    """Program-wide settings stored in ustawienia.json next to the program."""
+    try:
+        with open(PLIK_USTAWIEN, encoding="utf-8") as f:
+            dane = json.load(f)
+        return dane if isinstance(dane, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def zapisz_ustawienia(dane):
+    with open(PLIK_USTAWIEN, "w", encoding="utf-8") as f:
+        json.dump(dane, f, indent=2, ensure_ascii=False)
+
+
+def wczytaj_jezyk():
+    """Active interface language ('pl' or 'en')."""
+    jezyk = wczytaj_ustawienia().get("jezyk", "pl")
+    return jezyk if jezyk in ("pl", "en") else "pl"
+
+
+def zapisz_jezyk(jezyk):
+    if jezyk not in ("pl", "en"):
+        jezyk = "pl"
+    dane = wczytaj_ustawienia()
+    dane["jezyk"] = jezyk
+    zapisz_ustawienia(dane)
+    return jezyk
+
+
 # ---------------------------------------------------------- helper paths
 
 def _norm(sciezka):
@@ -189,51 +224,71 @@ def sprawdz(cfg):
 
     zrodla = cfg["zrodla"]
     if not zrodla:
-        blad("Brak folderów źródłowych.")
+        blad(jezyk.tl("Brak folderów źródłowych.", "No source folders."))
     if sum(1 for z in zrodla if z.get("glowny")) != 1:
-        blad("Musi być dokładnie jeden folder główny.")
+        blad(jezyk.tl("Musi być dokładnie jeden folder główny.",
+                      "There must be exactly one main folder."))
     numery = [z["id"] for z in zrodla]
     if len(numery) != len(set(numery)):
-        blad("Numery folderów źródłowych się powtarzają.")
+        blad(jezyk.tl("Numery folderów źródłowych się powtarzają.",
+                      "Source folder numbers are duplicated."))
 
     for z in zrodla:
         if not os.path.isabs(z["sciezka"]):
-            blad(f"Ścieżka folderu źródłowego {z['id']} nie jest bezwzględna: "
-                 f"{z['sciezka']} (musi zaczynać się od litery dysku, na przykład E:\\...).")
+            blad(jezyk.tl(
+                f"Ścieżka folderu źródłowego {z['id']} nie jest bezwzględna: "
+                f"{z['sciezka']} (musi zaczynać się od litery dysku, na przykład E:\\...).",
+                f"Source folder {z['id']} path is not absolute: "
+                f"{z['sciezka']} (it must start with a drive letter, for example E:\\...)."))
     for z in zrodla:
         if z.get("wlaczony", True) and not os.path.isdir(z["sciezka"]):
-            uwaga(f"Folder źródłowy {z['id']} ({z['etykieta']}) nie jest dostępny: "
-                  f"{z['sciezka']} (dysk odłączony?).")
+            uwaga(jezyk.tl(
+                f"Folder źródłowy {z['id']} ({z['etykieta']}) nie jest dostępny: "
+                f"{z['sciezka']} (dysk odłączony?).",
+                f"Source folder {z['id']} ({z['etykieta']}) is not available: "
+                f"{z['sciezka']} (drive disconnected?)."))
 
     for i, a in enumerate(zrodla):
         for b in zrodla[i + 1:]:
             if wewnatrz(a["sciezka"], b["sciezka"]) or wewnatrz(b["sciezka"], a["sciezka"]):
-                blad(f"Foldery źródłowe {a['id']} i {b['id']} zawierają się nawzajem.")
+                blad(jezyk.tl(f"Foldery źródłowe {a['id']} i {b['id']} zawierają się nawzajem.",
+                              f"Source folders {a['id']} and {b['id']} contain each other."))
 
     for nazwa_klucza in ("efekt", "tmp"):
         sciezka = cfg.get(nazwa_klucza)
         if not sciezka:
-            uwaga(f"Nie ustawiono folderu '{nazwa_klucza}'.")
+            uwaga(jezyk.tl(f"Nie ustawiono folderu '{nazwa_klucza}'.",
+                           f"Folder '{nazwa_klucza}' is not set."))
             continue
         if not os.path.isabs(sciezka):
-            blad(f"Folder '{nazwa_klucza}' nie ma ścieżki bezwzględnej: {sciezka} "
-                 "(musi zaczynać się od litery dysku, na przykład E:\\...).")
+            blad(jezyk.tl(
+                f"Folder '{nazwa_klucza}' nie ma ścieżki bezwzględnej: {sciezka} "
+                "(musi zaczynać się od litery dysku, na przykład E:\\...).",
+                f"Folder '{nazwa_klucza}' does not have an absolute path: {sciezka} "
+                "(it must start with a drive letter, for example E:\\...)."))
             continue
         for z in zrodla:
             if wewnatrz(sciezka, z["sciezka"]):
-                blad(f"Folder '{nazwa_klucza}' leży wewnątrz folderu źródłowego {z['id']}.")
+                blad(jezyk.tl(f"Folder '{nazwa_klucza}' leży wewnątrz folderu źródłowego {z['id']}.",
+                              f"Folder '{nazwa_klucza}' is inside source folder {z['id']}."))
             if wewnatrz(z["sciezka"], sciezka):
-                blad(f"Folder źródłowy {z['id']} leży wewnątrz folderu '{nazwa_klucza}'.")
+                blad(jezyk.tl(f"Folder źródłowy {z['id']} leży wewnątrz folderu '{nazwa_klucza}'.",
+                              f"Source folder {z['id']} is inside folder '{nazwa_klucza}'."))
 
     if cfg.get("efekt") and cfg.get("tmp"):
         if wewnatrz(cfg["tmp"], cfg["efekt"]) or wewnatrz(cfg["efekt"], cfg["tmp"]):
-            blad("Foldery 'efekt' i 'tmp' nie mogą się zawierać nawzajem.")
+            blad(jezyk.tl("Foldery 'efekt' i 'tmp' nie mogą się zawierać nawzajem.",
+                          "Folders 'efekt' and 'tmp' cannot contain each other."))
 
     if cfg.get("metoda_eksportu") not in METODY_EKSPORTU:
-        blad(f"Nieznana metoda eksportu: {cfg.get('metoda_eksportu')}.")
+        blad(jezyk.tl(f"Nieznana metoda eksportu: {cfg.get('metoda_eksportu')}.",
+                      f"Unknown export method: {cfg.get('metoda_eksportu')}."))
     if cfg.get("tryb_tmp") not in (1, 2, 3, 4):
-        blad("Tryb tmp musi mieć wartość 1, 2, 3 albo 4.")
+        blad(jezyk.tl("Tryb tmp musi mieć wartość 1, 2, 3 albo 4.",
+                      "Tmp mode must be 1, 2, 3 or 4."))
     if exiftool_sciezka(cfg) is None:
-        uwaga("Nie znaleziono ExifTool. Skopiuj exiftool.exe i folder exiftool_files "
-              "do folderu programu albo wpisz ścieżkę w ustawieniach.")
+        uwaga(jezyk.tl("Nie znaleziono ExifTool. Skopiuj exiftool.exe i folder exiftool_files "
+                       "do folderu programu albo wpisz ścieżkę w ustawieniach.",
+                       "ExifTool not found. Copy exiftool.exe and the exiftool_files folder "
+                       "to the program folder or enter the path in the settings."))
     return wyniki

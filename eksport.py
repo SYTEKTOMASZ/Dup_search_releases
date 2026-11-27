@@ -13,6 +13,10 @@ import config
 import grupowanie as g
 import nazwy
 import raporty
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -282,10 +286,10 @@ def posprzataj_czesciowe(wpisy):
 # ------------------------------------------------------------------- plan
 
 def pokaz_plan(wynik, osierocone, metoda, efekt):
-    print("\n" + "=" * 74)
-    print(f" PLAN EKSPORTU, metoda: {metoda}")
-    print("=" * 74)
-    print(f"  Folder wynikowy: {efekt}")
+    wypisz("\n" + "=" * 74)
+    wypisz(f" PLAN EKSPORTU, metoda: {metoda}")
+    wypisz("=" * 74)
+    wypisz(f"  Folder wynikowy: {efekt}")
     opisy = [("bez_zmian", "bez zmian (są już w efekcie)"),
              ("nowe", "do utworzenia"),
              ("odtworzyc", "do odtworzenia (brak lub zły rozmiar)"),
@@ -297,27 +301,27 @@ def pokaz_plan(wynik, osierocone, metoda, efekt):
     for klucz, opis in opisy:
         lista = wynik[klucz]
         if lista:
-            print(f"  {len(lista):7} plików  {gb(sum(w['r']['rozmiar'] or 0 for w in lista)):>10}  {opis}")
+            wypisz(f"  {len(lista):7} plików  {gb(sum(w['r']['rozmiar'] or 0 for w in lista)):>10}  {opis}")
     if osierocone:
-        print(f"  {len(osierocone):7} plików w efekcie nie ma już w planie "
+        wypisz(f"  {len(osierocone):7} plików w efekcie nie ma już w planie "
               "(zostają bez zmian, nic nie jest kasowane)")
     do_zrobienia = wynik["nowe"] + wynik["odtworzyc"]
     if do_zrobienia:
-        print("\n  Do utworzenia wg folderów:")
+        wypisz("\n  Do utworzenia wg folderów:")
         licz, rozm = Counter(), Counter()
         for w in do_zrobienia:
             licz[w["podfolder"]] += 1
             rozm[w["podfolder"]] += w["r"]["rozmiar"] or 0
         for p in sorted(licz):
-            print(f"    {p:40} {licz[p]:6} plików {gb(rozm[p]):>10}")
+            wypisz(f"    {p:40} {licz[p]:6} plików {gb(rozm[p]):>10}")
     towarzyszace = sum(len(w.get("towarzyszace", [])) for w in
                        (wynik["bez_zmian"] + wynik["nowe"] + wynik["odtworzyc"] +
                         wynik["przenies"] + wynik["przejac"]))
     if towarzyszace:
-        print(f"\\n  Plików towarzyszących (np. XMP) do skopiowania: {towarzyszace}")
+        wypisz(f"\\n  Plików towarzyszących (np. XMP) do skopiowania: {towarzyszace}")
     zmiana_roli = sum(1 for w in wynik["przenies"])
     if zmiana_roli:
-        print(f"\n  Zmiany względem poprzedniego eksportu: {zmiana_roli} plików zmieni "
+        wypisz(f"\n  Zmiany względem poprzedniego eksportu: {zmiana_roli} plików zmieni "
               "nazwę lub folder (na przykład po zmianie oryginału).")
 
 
@@ -377,13 +381,13 @@ def zapisz_bledy(nazwa, bledy):
 # ------------------------------------------------------------------- main
 
 def main():
-    parser = argparse.ArgumentParser(description="Eksport zdjęć do folderu wynikowego")
+    parser = argparse.ArgumentParser(description=t("Eksport zdjęć do folderu wynikowego"))
     parser.add_argument("--zestaw")
     parser.add_argument("--metoda", choices=METODY)
     parser.add_argument("--tylko-plan", action="store_true")
     parser.add_argument("--kontrola", action="store_true",
-                        help="tylko sprawdź, czy eksport jest kompletny")
-    parser.add_argument("--tak", action="store_true", help="bez pytania o potwierdzenie")
+                        help=t("tylko sprawdź, czy eksport jest kompletny"))
+    parser.add_argument("--tak", action="store_true", help=t("bez pytania o potwierdzenie"))
     a = parser.parse_args()
 
     nazwa = g.wybierz_zestaw(a.zestaw)
@@ -416,28 +420,28 @@ def main():
 
     if a.kontrola:
         brak, zly = zweryfikuj(wpisy)
-        print("=" * 74)
-        print(f" KONTROLA EKSPORTU, zestaw: {nazwa}")
-        print("=" * 74)
+        wypisz("=" * 74)
+        wypisz(f" KONTROLA EKSPORTU, zestaw: {nazwa}")
+        wypisz("=" * 74)
         if not wczytaj_stary_eksport(c):
-            print("  Eksport jeszcze nie został wykonany, więc brakuje wszystkich plików.")
-        print(f"  Plików w planie:     {len(wpisy)}")
-        print(f"  Brakujących:         {len(brak)}")
-        print(f"  Ze złym rozmiarem:   {len(zly)}")
+            wypisz("  Eksport jeszcze nie został wykonany, więc brakuje wszystkich plików.")
+        wypisz(f"  Plików w planie:     {len(wpisy)}")
+        wypisz(f"  Brakujących:         {len(brak)}")
+        wypisz(f"  Ze złym rozmiarem:   {len(zly)}")
         for w in (brak + zly)[:10]:
-            print("    ", w["new_path"])
+            wypisz("    ", w["new_path"])
         return
 
     stary = wczytaj_stary_eksport(c)
     wynik, osierocone = klasyfikuj(wpisy, stary)
-    print("=" * 74)
-    print(f" EKSPORT, zestaw: {nazwa}")
-    print("=" * 74)
-    print(f"  Plików w planie: {len(wpisy)}, zdjęć: "
+    wypisz("=" * 74)
+    wypisz(f" EKSPORT, zestaw: {nazwa}")
+    wypisz("=" * 74)
+    wypisz(f"  Plików w planie: {len(wpisy)}, zdjęć: "
           f"{len({w['r']['zdjecie_id'] for w in wpisy if w['r']['zdjecie_id']})}, nazw skróconych: {skroconych}, "
           f"zbiegów nazw: {kolizji}")
     maks = cfg.get("eksport_max_poziom", 5)
-    print(f"  Zakres: duplikaty do P{maks}"
+    wypisz(f"  Zakres: duplikaty do P{maks}"
           + (", wyższe poziomy jako unikaty" if maks < 5 else "")
           + (f"; nie kopiuję poziomów: {', '.join('P' + str(p) for p in sorted(pomin))}" if pomin else "")
           + f"; pliki spoza listy zdjęć: {'tak' if cfg.get('eksport_inne', True) else 'nie'}")
@@ -445,7 +449,7 @@ def main():
 
     ok_miejsce, opis_miejsca = sprawdz_miejsce(wynik, metoda, efekt)
     if opis_miejsca:
-        print(f"\n  Miejsce na dysku: {opis_miejsca}")
+        wypisz(f"\n  Miejsce na dysku: {opis_miejsca}")
     if not ok_miejsce:
         g.blad("Za mało wolnego miejsca w folderze wynikowym.")
     if metoda == "dowiazania" and not sprawdz_dowiazania(wynik, efekt):
@@ -455,25 +459,27 @@ def main():
     do_zrobienia = wynik["nowe"] + wynik["odtworzyc"]
     do_wykonania = len(do_zrobienia) + len(wynik["przenies"]) + len(wynik["przejac"])
     if do_wykonania == 0:
-        print("\n  Nic do zrobienia. Folder wynikowy jest zgodny z planem.")
+        wypisz("\n  Nic do zrobienia. Folder wynikowy jest zgodny z planem.")
         brak, zly = zweryfikuj(wpisy)
-        print(f"  Kontrola: brakujących {len(brak)}, ze złym rozmiarem {len(zly)}.")
+        wypisz(f"  Kontrola: brakujących {len(brak)}, ze złym rozmiarem {len(zly)}.")
         return
     if a.tylko_plan:
-        print("\n  Tryb tylko plan: nic nie zmieniono.")
+        wypisz("\n  Tryb tylko plan: nic nie zmieniono.")
         return
 
     if metoda == "przenoszenie":
-        print("\n  UWAGA: przenoszenie USUWA pliki z folderów źródłowych. Baza nadal "
+        wypisz("\n  UWAGA: przenoszenie USUWA pliki z folderów źródłowych. Baza nadal "
               "opisuje je jako źródło, więc podglądy i raporty z ich ścieżek przestaną "
               "działać.")
         haslo = "PRZENIES"
     else:
         haslo = "TAK"
     if not a.tak:
-        odp = input(f"\n  Wpisz {haslo}, aby wykonać (Enter = zakończ bez zmian): ").strip()
+        haslo = tl("TAK", "YES") if haslo == "TAK" else haslo
+        odp = input(tl(f"\n  Wpisz {haslo}, aby wykonać (Enter = zakończ bez zmian): ",
+                       f"\n  Type {haslo} to run (Enter = finish without changes): ")).strip()
         if odp != haslo:
-            print("  Anulowano. Nic nie zmieniono.")
+            wypisz("  Anulowano. Nic nie zmieniono.")
             return
 
     # --- database backup before export
@@ -483,7 +489,7 @@ def main():
     cel_kopii = sqlite3.connect(kopia)
     c.backup(cel_kopii)
     cel_kopii.close()
-    print(f"\n  Kopia bazy: {kopia}")
+    wypisz(f"\n  Kopia bazy: {kopia}")
 
     teraz = datetime.now().isoformat(timespec="seconds")
     bledy = [("konflikt", w, w["powod"]) for w in wynik["konflikty"]]
@@ -495,7 +501,7 @@ def main():
         os.makedirs(dl(efekt), exist_ok=True)
         posprzataj_czesciowe(do_zrobienia)
         if wynik["przenies"]:
-            print(f"  Przenoszę w obrębie efektu: {len(wynik['przenies'])} plików...")
+            wypisz(f"  Przenoszę w obrębie efektu: {len(wynik['przenies'])} plików...")
             przenies_w_efekcie(wynik["przenies"], efekt)
             zapisz_rekordy(c, wynik["przenies"], teraz)
             for w in wynik["przenies"]:
@@ -530,12 +536,12 @@ def main():
                 ostatni = time.time()
                 tempo = bajty / max(ostatni - start, 1)
                 pozostalo = (calosc - bajty) / tempo if tempo else 0
-                print(f"  {i} z {len(do_zrobienia)} plików, {gb(bajty)} z {gb(calosc)}, "
+                wypisz(f"  {i} z {len(do_zrobienia)} plików, {gb(bajty)} z {gb(calosc)}, "
                       f"{tempo / 1e6:.0f} MB/s, pozostało ok. {czas_txt(pozostalo)}")
         if partia:
             zapisz_rekordy(c, partia, teraz)
     except KeyboardInterrupt:
-        print("\n  Przerwano (Ctrl+C). Uruchom eksport ponownie, wznowi pracę.")
+        wypisz("\n  Przerwano (Ctrl+C). Uruchom eksport ponownie, wznowi pracę.")
         posprzataj_czesciowe(do_zrobienia)
         if partia:
             zapisz_rekordy(c, partia, teraz)
@@ -555,17 +561,17 @@ def main():
             bledy.append(("zly_rozmiar", w, "zły rozmiar po eksporcie"))
     sciezka_bledow = zapisz_bledy(nazwa, bledy)
 
-    print("\n" + "=" * 74)
-    print(" EKSPORT ZAKOŃCZONY")
-    print("=" * 74)
-    print(f"  Utworzono: {zrobione}, przeniesiono w efekcie: {len(wynik['przenies'])}, "
+    wypisz("\n" + "=" * 74)
+    wypisz(" EKSPORT ZAKOŃCZONY")
+    wypisz("=" * 74)
+    wypisz(f"  Utworzono: {zrobione}, przeniesiono w efekcie: {len(wynik['przenies'])}, "
           f"bez zmian: {len(wynik['bez_zmian'])}")
-    print(f"  Kontrola: brakujących {len(brak)}, ze złym rozmiarem {len(zly)}, "
+    wypisz(f"  Kontrola: brakujących {len(brak)}, ze złym rozmiarem {len(zly)}, "
           f"problemów razem {len(bledy)}")
     if sciezka_bledow:
-        print(f"  Lista problemów: {sciezka_bledow}")
+        wypisz(f"  Lista problemów: {sciezka_bledow}")
     if not bledy:
-        print("  Wszystkie pliki z planu są w folderze wynikowym.")
+        wypisz("  Wszystkie pliki z planu są w folderze wynikowym.")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,10 @@ import sys
 import baza
 import config
 import wersje
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -98,12 +102,12 @@ def dodaj_zrodlo(nazwa, sciezka, etykieta=None):
 
 
 def uruchom_krok(skrypt, nazwa, *args):
-    print(f"\n  --- {skrypt} {' '.join(args)}")
+    wypisz(f"\n  --- {skrypt} {' '.join(args)}")
     try:
         return subprocess.run([sys.executable, os.path.join(config.KATALOG_PROGRAMU, skrypt),
                                "--zestaw", nazwa, *args]).returncode
     except KeyboardInterrupt:
-        print("\n  Przerwano (Ctrl+C).")
+        wypisz("\n  Przerwano (Ctrl+C).")
         return 1
 
 
@@ -111,7 +115,7 @@ def uruchom_potok(nazwa, kroki=None, zrodlo=None):
     """Runs the steps one by one and stops at the first error. If the database
     already exists, saves its previous version and shows what changed at the end."""
     if getattr(baza, "WERSJA_SCHEMATU", 1) < 2:
-        print("\n  Plik baza.py ma starą wersję (bez tabeli 'inne'). Podmień baza.py na najnowszy\n  i uruchom ponownie. Stare wersje plików pokaże menu, opcja 10.")
+        wypisz("\n  Plik baza.py ma starą wersję (bez tabeli 'inne'). Podmień baza.py na najnowszy\n  i uruchom ponownie. Stare wersje plików pokaże menu, opcja 10.")
         return False
     try:
         limit = config.wczytaj(nazwa).get("wersje_bazy_max", 30)
@@ -119,7 +123,7 @@ def uruchom_potok(nazwa, kroki=None, zrodlo=None):
         limit = 30
     migawka = wersje.zrob_migawke(nazwa, "przed_aktualizacja", limit)
     if migawka:
-        print(f"\n  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
+        wypisz(f"\n  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
     for skrypt in kroki or KROKI_POTOKU:
         args = []
         if skrypt == "skan.py":
@@ -127,9 +131,9 @@ def uruchom_potok(nazwa, kroki=None, zrodlo=None):
         elif skrypt == "grupowanie.py":
             args = ["--bez-migawki"]
         if uruchom_krok(skrypt, nazwa, *args) != 0:
-            print(f"\n  {skrypt} zakończył się błędem. Dalsze kroki wstrzymano.")
+            wypisz(f"\n  {skrypt} zakończył się błędem. Dalsze kroki wstrzymano.")
             return False
-    print("\n  Wszystkie kroki zakończone.")
+    wypisz("\n  Wszystkie kroki zakończone.")
     if migawka:
         wersje.porownaj(nazwa, migawka)
     return True
@@ -138,7 +142,7 @@ def uruchom_potok(nazwa, kroki=None, zrodlo=None):
 # ------------------------------------------------------------------ creators
 
 def _pytaj(pytanie, domyslna=""):
-    napis = f"  {pytanie}" + (f"\n    [Enter = {domyslna}]" if domyslna else "")
+    napis = f"  {t(pytanie)}" + (f"\n    [Enter = {domyslna}]" if domyslna else "")
     try:
         odp = input(napis + ": ").strip().strip('"').strip("'")
     except EOFError:
@@ -148,7 +152,8 @@ def _pytaj(pytanie, domyslna=""):
 
 def _tak_nie(pytanie):
     try:
-        return input(f"  {pytanie} [t/N]: ").strip().lower() in ("t", "tak")
+        return input(tl(f"  {pytanie} [t/N]: ", f"  {t(pytanie)} [y/N]: ")).strip().lower() in (
+            "t", "tak", "y", "yes")
     except EOFError:
         return False
 
@@ -174,8 +179,8 @@ def zestawy_z_folderem(sciezka):
 
 def kreator_zestawu():
     """Interactive creation of a new set. Returns the name or None."""
-    print("\n  NOWY ZESTAW ZDJĘĆ")
-    print("  Każdy zestaw ma własną bazę i ustawienia. Pustą nazwą anulujesz.\n")
+    wypisz("\n  NOWY ZESTAW ZDJĘĆ")
+    wypisz("  Każdy zestaw ma własną bazę i ustawienia. Pustą nazwą anulujesz.\n")
     nazwa = _pytaj("Nazwa zestawu (na przykład Nepal)")
     if not nazwa:
         return None
@@ -184,8 +189,8 @@ def kreator_zestawu():
         return None
     zajete = zestawy_z_folderem(root)
     if zajete:
-        print(f"\n  UWAGA: ten folder jest już źródłem zestawu: {', '.join(zajete)}.")
-        print("  Nowy zestaw przeliczy go od zera (hashe trwają godziny) i będzie niezależny od tamtego.")
+        wypisz(f"\n  UWAGA: ten folder jest już źródłem zestawu: {', '.join(zajete)}.")
+        wypisz("  Nowy zestaw przeliczy go od zera (hashe trwają godziny) i będzie niezależny od tamtego.")
         if not _tak_nie("Utworzyć mimo to?"):
             return None
     efekt_domyslny = domyslny_efekt(root, nazwa)
@@ -194,10 +199,10 @@ def kreator_zestawu():
     try:
         utworz_zestaw(nazwa, root, efekt, tmp)
     except ValueError as e:
-        print(f"\n  Nie utworzono zestawu: {e}")
+        wypisz(f"\n  Nie utworzono zestawu: {e}")
         return None
-    print(f"\n  Utworzono zestaw '{nazwa}' w {config.katalog_zestawu(nazwa)}")
-    print("  Kolejne kroki: " + ", ".join(OPISY_KROKOW[k] for k in KROKI_POTOKU) + ".")
+    wypisz(f"\n  Utworzono zestaw '{nazwa}' w {config.katalog_zestawu(nazwa)}")
+    wypisz("  Kolejne kroki: " + ", ".join(OPISY_KROKOW[k] for k in KROKI_POTOKU) + ".")
     if _tak_nie("Uruchomić je teraz po kolei?"):
         uruchom_potok(nazwa)
     return nazwa
@@ -205,25 +210,25 @@ def kreator_zestawu():
 
 def kreator_dodania_zrodla(nazwa):
     """Adds a source folder and proposes an update. Returns the number or None."""
-    print("\n  DODAWANIE FOLDERU ZE ZDJĘCIAMI")
+    wypisz("\n  DODAWANIE FOLDERU ZE ZDJĘCIAMI")
     sciezka = czysta(_pytaj("Ścieżka folderu (Enter = anuluj)"))
     if not sciezka or sciezka == "0":
         return None
     zajete = [n for n in zestawy_z_folderem(sciezka) if n != nazwa]
     if zajete:
-        print(f"\n  UWAGA: ten folder jest już źródłem zestawu: {', '.join(zajete)}.")
+        wypisz(f"\n  UWAGA: ten folder jest już źródłem zestawu: {', '.join(zajete)}.")
         if not _tak_nie("Dodać mimo to?"):
             return None
     etykieta = _pytaj("Etykieta folderu (używana w nazwach i raportach)", etykieta_folderu(sciezka))
     try:
         numer = dodaj_zrodlo(nazwa, sciezka, etykieta)
     except ValueError as e:
-        print(f"\n  Nie dodano folderu: {e}")
+        wypisz(f"\n  Nie dodano folderu: {e}")
         return None
-    print(f"\n  Dodano folder {numer} ({etykieta}).")
-    print("  Teraz trzeba przeskanować go i uzupełnić bazę (skan, hashe, EXIF, grupowanie, raporty).")
-    print("  Zdjęcia identyczne z istniejącymi dołączą do ich numerów, a oryginałem zostanie plik")
-    print("  z folderu głównego. Numery dotychczasowych zdjęć się nie zmienią.")
+    wypisz(f"\n  Dodano folder {numer} ({etykieta}).")
+    wypisz("  Teraz trzeba przeskanować go i uzupełnić bazę (skan, hashe, EXIF, grupowanie, raporty).")
+    wypisz("  Zdjęcia identyczne z istniejącymi dołączą do ich numerów, a oryginałem zostanie plik")
+    wypisz("  z folderu głównego. Numery dotychczasowych zdjęć się nie zmienią.")
     if _tak_nie("Uruchomić aktualizację teraz?"):
         uruchom_potok(nazwa, zrodlo=numer)
     return numer
@@ -234,23 +239,23 @@ def kreator_dodania_zrodla(nazwa):
 def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(
-        description="Zestawy i potok aktualizacji Dup_search")
-    parser.add_argument("--zestaw", help="nazwa zestawu")
+        description=t("Zestawy i potok aktualizacji Dup_search"))
+    parser.add_argument("--zestaw", help=t("nazwa zestawu"))
     parser.add_argument("--potok", action="store_true",
-                        help="uruchom pełny potok: skan, hashe, EXIF, grupowanie, raporty")
+                        help=t("uruchom pełny potok: skan, hashe, EXIF, grupowanie, raporty"))
     parser.add_argument("--zrodlo", type=int, default=None,
-                        help="numer folderu źródłowego (tylko dla skanu w potoku)")
+                        help=t("numer folderu źródłowego (tylko dla skanu w potoku)"))
     a = parser.parse_args(argv)
     nazwa = a.zestaw
     if not nazwa:
-        print("Brak nazwy zestawu. Użyj --zestaw <nazwa>.")
+        wypisz("Brak nazwy zestawu. Użyj --zestaw <nazwa>.")
         return 2
     if not os.path.exists(config.sciezka_configu(nazwa)):
-        print(f"Zestaw '{nazwa}' nie istnieje.")
+        wypisz(f"Zestaw '{nazwa}' nie istnieje.")
         return 2
     if a.potok:
         return 0 if uruchom_potok(nazwa, zrodlo=a.zrodlo) else 1
-    print("Nic nie wybrano. Dostępna opcja: --potok.")
+    wypisz("Nic nie wybrano. Dostępna opcja: --potok.")
     return 2
 
 

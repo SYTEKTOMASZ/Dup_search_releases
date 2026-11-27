@@ -8,6 +8,10 @@ import time
 import baza
 import config
 import grupowanie as g
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -55,7 +59,7 @@ class Postep:
             self.ostatni = time.time()
             tempo = self.bajty / max(self.ostatni - self.start, 1)
             pozostalo = (self.razem - self.bajty) / tempo if tempo else 0
-            print(f"  {i} z {self.n} plików, {gb(self.bajty)} z {gb(self.razem)}, "
+            wypisz(f"  {i} z {self.n} plików, {gb(self.bajty)} z {gb(self.razem)}, "
                   f"{tempo / 1e6:.0f} MB/s, pozostało ok. {czas_txt(pozostalo)}")
 
 
@@ -66,7 +70,7 @@ def weryfikuj(c, nazwa, dostepne, zakres, parametry):
         + zakres + " ORDER BY zrodlo_id, sciezka_wzgl", parametry)
         if w["zrodlo_id"] in dostepne]
     razem = sum(w["rozmiar"] or 0 for w in wiersze)
-    print(f"  Plików do sprawdzenia: {len(wiersze)} ({gb(razem)})")
+    wypisz(f"  Plików do sprawdzenia: {len(wiersze)} ({gb(razem)})")
     postep = Postep(len(wiersze), razem)
     problemy, zgodne = [], 0
     try:
@@ -83,7 +87,7 @@ def weryfikuj(c, nazwa, dostepne, zakres, parametry):
                     problemy.append(("HASH SIE ZMIENIL", w, nowy, ""))
             postep.krok(i, w["rozmiar"])
     except KeyboardInterrupt:
-        print("\n  Przerwano (Ctrl+C). Wyniki częściowe poniżej.")
+        wypisz("\n  Przerwano (Ctrl+C). Wyniki częściowe poniżej.")
     sciezka_csv = os.path.join(config.katalog_raportow(nazwa), "weryfikacja_hashy.csv")
     os.makedirs(os.path.dirname(sciezka_csv), exist_ok=True)
     with open(sciezka_csv, "w", newline="", encoding="utf-8-sig") as f:
@@ -93,23 +97,23 @@ def weryfikuj(c, nazwa, dostepne, zakres, parametry):
         for status, w, nowy, kom in problemy:
             z.writerow([status, w["id"], w["zrodlo_id"], w["sciezka_wzgl"], w["hash"], nowy, kom])
     niezgodne = sum(1 for p in problemy if p[0] == "HASH SIE ZMIENIL")
-    print(f"\n  Zgodne: {zgodne}, ZMIENIONE: {niezgodne}, błędy odczytu: {len(problemy) - niezgodne}")
+    wypisz(f"\n  Zgodne: {zgodne}, ZMIENIONE: {niezgodne}, błędy odczytu: {len(problemy) - niezgodne}")
     if problemy:
-        print(f"  Lista: {sciezka_csv}")
-        print("  Zmieniony hash przy tym samym rozmiarze i dacie może oznaczać uszkodzenie pliku.")
+        wypisz(f"  Lista: {sciezka_csv}")
+        wypisz("  Zmieniony hash przy tym samym rozmiarze i dacie może oznaczać uszkodzenie pliku.")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Hashe plików")
+    parser = argparse.ArgumentParser(description=t("Hashe plików"))
     parser.add_argument("--zestaw")
-    parser.add_argument("--zrodlo", type=int, help="tylko folder o tym numerze")
+    parser.add_argument("--zrodlo", type=int, help=t("tylko folder o tym numerze"))
     parser.add_argument("--wszystkie", action="store_true",
-                        help="także pliki o unikalnym rozmiarze (domyślnie tylko powtarzające się rozmiary)")
+                        help=t("także pliki o unikalnym rozmiarze (domyślnie tylko powtarzające się rozmiary)"))
     parser.add_argument("--od-nowa", action="store_true",
-                        help="najpierw usuń zapisane hashe w zakresie i policz je od nowa")
+                        help=t("najpierw usuń zapisane hashe w zakresie i policz je od nowa"))
     parser.add_argument("--weryfikuj", action="store_true",
-                        help="policz hashe ponownie i porównaj z zapisanymi (bez zmian w bazie)")
-    parser.add_argument("--tak", action="store_true", help="bez pytania o potwierdzenie")
+                        help=t("policz hashe ponownie i porównaj z zapisanymi (bez zmian w bazie)"))
+    parser.add_argument("--tak", action="store_true", help=t("bez pytania o potwierdzenie"))
     a = parser.parse_args()
     nazwa = g.wybierz_zestaw(a.zestaw)
     cfg = config.wczytaj(nazwa)
@@ -117,9 +121,9 @@ def main():
     zakres, parametry = ("", ()) if a.zrodlo is None else (" AND zrodlo_id = ?", (a.zrodlo,))
     dostepne = {z["id"]: z["sciezka"] for z in cfg["zrodla"] if os.path.isdir(z["sciezka"])}
 
-    print("=" * 74)
-    print(f" HASHE, zestaw: {nazwa}" + (f", folder {a.zrodlo}" if a.zrodlo else ""))
-    print("=" * 74)
+    wypisz("=" * 74)
+    wypisz(f" HASHE, zestaw: {nazwa}" + (f", folder {a.zrodlo}" if a.zrodlo else ""))
+    wypisz("=" * 74)
     if a.weryfikuj:
         weryfikuj(c, nazwa, dostepne, zakres, parametry)
         return
@@ -127,9 +131,9 @@ def main():
     if a.od_nowa:
         ile = c.execute("SELECT COUNT(*) FROM pliki WHERE hash IS NOT NULL" + zakres,
                         parametry).fetchone()[0]
-        print(f"  Usunę zapisane hashe ({ile} plików) i policzę je od nowa.")
-        if not a.tak and input("  Wpisz TAK, aby kontynuować: ").strip() != "TAK":
-            print("  Anulowano.")
+        wypisz(f"  Usunę zapisane hashe ({ile} plików) i policzę je od nowa.")
+        if not a.tak and input(t("  Wpisz TAK, aby kontynuować: ")).strip().upper() not in ("TAK", "YES"):
+            wypisz("  Anulowano.")
             return
         c.execute("UPDATE pliki SET hash = NULL WHERE 1 = 1" + zakres, parametry)
         c.commit()
@@ -142,12 +146,12 @@ def main():
     do_zrobienia = [w for w in wiersze if w["zrodlo_id"] in dostepne]
     niedostepne = len(wiersze) - len(do_zrobienia)
     razem = sum(w["rozmiar"] or 0 for w in do_zrobienia)
-    print(f"  Plików do zahashowania: {len(do_zrobienia)} ({gb(razem)})"
+    wypisz(f"  Plików do zahashowania: {len(do_zrobienia)} ({gb(razem)})"
           + ("  [wszystkie, także o unikalnym rozmiarze]" if a.wszystkie else ""))
     if niedostepne:
-        print(f"  Pominięto {niedostepne} plików z niedostępnych folderów.")
+        wypisz(f"  Pominięto {niedostepne} plików z niedostępnych folderów.")
     if not do_zrobienia:
-        print("  Nic do zrobienia.")
+        wypisz("  Nic do zrobienia.")
         return
 
     postep, zrobione, bledy = Postep(len(do_zrobienia), razem), 0, 0
@@ -156,12 +160,12 @@ def main():
             sciezka = os.path.join(dostepne[w["zrodlo_id"]], w["sciezka_wzgl"])
             try:
                 if os.path.getsize(sciezka) != w["rozmiar"]:
-                    print(f"  Plik zmienił rozmiar od skanu, pominięto: {sciezka}")
+                    wypisz(f"  Plik zmienił rozmiar od skanu, pominięto: {sciezka}")
                     bledy += 1
                     continue
                 wynik = hash_pliku(sciezka)
             except OSError as e:
-                print(f"  Błąd odczytu: {sciezka}: {e}")
+                wypisz(f"  Błąd odczytu: {sciezka}: {e}")
                 bledy += 1
                 continue
             c.execute("UPDATE pliki SET hash = ? WHERE id = ?", (wynik, w["id"]))
@@ -171,12 +175,12 @@ def main():
             postep.krok(i, w["rozmiar"])
     except KeyboardInterrupt:
         c.commit()
-        print("\n  Przerwano (Ctrl+C). Uruchom ponownie, wznowi pracę.")
+        wypisz("\n  Przerwano (Ctrl+C). Uruchom ponownie, wznowi pracę.")
         sys.exit(1)
     c.commit()
-    print(f"\n  Gotowe. Zahashowano: {zrobione}, błędów: {bledy}.")
+    wypisz(f"\n  Gotowe. Zahashowano: {zrobione}, błędów: {bledy}.")
     if zrobione:
-        print("  Następne kroki: EXIF, grupowanie, raporty.")
+        wypisz("  Następne kroki: EXIF, grupowanie, raporty.")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,10 @@ from itertools import combinations
 import baza
 import config
 import wersje
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -349,7 +353,7 @@ def policz_poziomy(klaster, oryg_j):
 # ------------------------------------------------------------------- main
 
 def blad(tekst):
-    print("\n  BŁĄD:", tekst)
+    wypisz("\n  BŁĄD:", tekst)
     sys.exit(1)
 
 
@@ -362,16 +366,16 @@ def wybierz_zestaw(arg):
     if len(zestawy) == 1:
         return zestawy[0]
     for i, z in enumerate(zestawy, 1):
-        print(f"  {i}. {z}")
-    o = input("  Numer zestawu: ").strip()
+        wypisz(f"  {i}. {z}")
+    o = input(t("  Numer zestawu: ")).strip()
     return zestawy[int(o) - 1]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Grupowanie plików w zdjęcia")
+    parser = argparse.ArgumentParser(description=t("Grupowanie plików w zdjęcia"))
     parser.add_argument("--zestaw")
     parser.add_argument("--bez-migawki", action="store_true",
-                        help="nie zapisuj kopii bazy przed grupowaniem")
+                        help=t("nie zapisuj kopii bazy przed grupowaniem"))
     a = parser.parse_args()
     nazwa = wybierz_zestaw(a.zestaw)
     cfg = config.wczytaj(nazwa)
@@ -379,20 +383,20 @@ def main():
     # P5 (date and model only) goes to the p5 folder until a manual decision
     maks_poziom = 5 if cfg.get("p5_do_folderu", True) else cfg["najnizszy_poziom_auto"]
 
-    print("=" * 74)
-    print(f" GRUPOWANIE ZDJĘĆ, zestaw: {nazwa}")
-    print("=" * 74)
+    wypisz("=" * 74)
+    wypisz(f" GRUPOWANIE ZDJĘĆ, zestaw: {nazwa}")
+    wypisz("=" * 74)
 
     if not a.bez_migawki:
         migawka = wersje.zrob_migawke(nazwa, "przed_grupowaniem", cfg.get("wersje_bazy_max", 30))
         if migawka:
-            print(f"  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
+            wypisz(f"  Zapisano poprzednią wersję bazy: {os.path.basename(migawka)}")
     c = baza.polacz(config.sciezka_bazy(nazwa))
     if baza.wersja(c) is None:
         blad("Baza nie ma poprawnego schematu.")
     jednostki = wczytaj_jednostki(c)
     n_plikow = sum(len(j["pliki"]) for j in jednostki)
-    print(f"  Plików: {n_plikow}, różnych zawartości: {len(jednostki)}")
+    wypisz(f"  Plików: {n_plikow}, różnych zawartości: {len(jednostki)}")
     if not jednostki:
         blad("Baza nie zawiera plików.")
 
@@ -525,24 +529,24 @@ def main():
 
     n_zdjec = len(klastry)
     n_konfliktow = sum(1 for kl in klastry if kl["konflikt"])
-    print("\n" + "=" * 74)
-    print(" GRUPOWANIE ZAKOŃCZONE")
-    print("=" * 74)
-    print(f"  Zdjęć (numerów ID):               {n_zdjec}")
-    print(f"    z kilkoma różnymi zawartościami: {grupy_wielu}")
-    print(f"    w konflikcie:                    {n_konfliktow}")
-    print(f"  Numery: nowe {nowe}, zachowane {n_zdjec - nowe}, "
+    wypisz("\n" + "=" * 74)
+    wypisz(" GRUPOWANIE ZAKOŃCZONE")
+    wypisz("=" * 74)
+    wypisz(f"  Zdjęć (numerów ID):               {n_zdjec}")
+    wypisz(f"    z kilkoma różnymi zawartościami: {grupy_wielu}")
+    wypisz(f"    w konflikcie:                    {n_konfliktow}")
+    wypisz(f"  Numery: nowe {nowe}, zachowane {n_zdjec - nowe}, "
           f"scalone {len(scalone)}, puste {len(puste)}")
-    print("  Pliki wg roli i poziomu:")
+    wypisz("  Pliki wg roli i poziomu:")
     for klucz in ("oryginal", "P1", "P2", "P3", "P4", "P5", "konflikt", "konflikt (kopie)"):
         if licznik_poziomow[klucz]:
-            print(f"    {klucz:18} {licznik_poziomow[klucz]}")
-    print(f"    {'razem':18} {sum(licznik_poziomow.values())}")
-    print(f"  Niepołączone pary P5 (wykluczone wetem): {len(pary)}")
-    print(f"  Ręczne decyzje: łączenia {len(polacz)}, rozdzielenia {len(weta)}, "
+            wypisz(f"    {klucz:18} {licznik_poziomow[klucz]}")
+    wypisz(f"    {'razem':18} {sum(licznik_poziomow.values())}")
+    wypisz(f"  Niepołączone pary P5 (wykluczone wetem): {len(pary)}")
+    wypisz(f"  Ręczne decyzje: łączenia {len(polacz)}, rozdzielenia {len(weta)}, "
           f"oryginały {len(orig_decyzje)}, nieaktualne {nieaktualne}")
-    print(f"  Raporty: {sciezka_konf}")
-    print(f"           {sciezka_p5}")
+    wypisz(f"  Raporty: {sciezka_konf}")
+    wypisz(f"           {sciezka_p5}")
 
 
 if __name__ == "__main__":

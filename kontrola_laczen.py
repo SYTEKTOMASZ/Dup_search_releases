@@ -6,6 +6,10 @@ from collections import Counter, defaultdict
 import baza
 import config
 import grupowanie as g
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -14,7 +18,7 @@ except Exception:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Kontrola połączeń z grupowania")
+    parser = argparse.ArgumentParser(description=t("Kontrola połączeń z grupowania"))
     parser.add_argument("--zestaw")
     parser.add_argument("--probka", type=int, default=12)
     a = parser.parse_args()
@@ -45,22 +49,22 @@ def main():
         if w[2] in ("licznik_migawki", "numer_zdjecia") and g.sprawdz_nazwy(u, rodzic) == "nie":
             bez_nazwy.append((r["zdjecie_id"], u, rodzic))
 
-    print("=" * 74)
-    print(f" KONTROLA POŁĄCZEŃ, zestaw: {nazwa}")
-    print("=" * 74)
-    print("  Połączenia (jednostki, bezpośredni dowód do rodzica) wg rodzaju dowodu:")
+    wypisz("=" * 74)
+    wypisz(f" KONTROLA POŁĄCZEŃ, zestaw: {nazwa}")
+    wypisz("=" * 74)
+    wypisz("  Połączenia (jednostki, bezpośredni dowód do rodzica) wg rodzaju dowodu:")
     for d, n in wg_dowodu.most_common():
-        print(f"    {d:18} {n}")
+        wypisz(f"    {d:18} {n}")
     zdjec = len({z for z, _, _ in bez_nazwy})
-    print("\n  Połączenia przez numery aparatu, przy których nazwa RAW NIE pasuje")
-    print(f"  (stara reguła by je odrzuciła): {len(bez_nazwy)} jednostek w {zdjec} zdjęciach")
+    wypisz("\n  Połączenia przez numery aparatu, przy których nazwa RAW NIE pasuje")
+    wypisz(f"  (stara reguła by je odrzuciła): {len(bez_nazwy)} jednostek w {zdjec} zdjęciach")
 
     if bez_nazwy:
-        print("\n  Próbka do obejrzenia:")
+        wypisz("\n  Próbka do obejrzenia:")
         for zid, u, rodzic in random.sample(bez_nazwy, min(a.probka, len(bez_nazwy))):
-            print(f"    zdjęcie {zid:06d} | {u['data']} | {u['model']} | migawka {u['migawka'] or '-'}")
-            print(f"       plik:    {u['pliki'][0]['nazwa']}")
-            print(f"       rodzic:  {rodzic['pliki'][0]['nazwa']}"
+            wypisz(f"    zdjęcie {zid:06d} | {u['data']} | {u['model']} | migawka {u['migawka'] or '-'}")
+            wypisz(f"       plik:    {u['pliki'][0]['nazwa']}")
+            wypisz(f"       rodzic:  {rodzic['pliki'][0]['nazwa']}"
                   f"   (nazwa RAW w DNG: {u['oryg'] or rodzic['oryg'] or '-'})")
 
     # largest groups: suspiciously large ones may indicate overly bold merging
@@ -70,16 +74,16 @@ def main():
         zdjecia[r["zdjecie_id"]].add(po_pliku[r["plik_id"]]["key"])
         pliki_w_zdjeciu[r["zdjecie_id"]] += 1
     rozklad = Counter(len(v) for v in zdjecia.values())
-    print("\n  Ile różnych zawartości ma jedno zdjęcie:")
+    wypisz("\n  Ile różnych zawartości ma jedno zdjęcie:")
     for k in sorted(rozklad):
-        print(f"    {k:3} -> {rozklad[k]} zdjęć")
+        wypisz(f"    {k:3} -> {rozklad[k]} zdjęć")
     najwieksze = sorted(zdjecia, key=lambda z: -len(zdjecia[z]))[:5]
-    print("\n  Największe zdjęcia (liczba różnych zawartości, liczba plików):")
+    wypisz("\n  Największe zdjęcia (liczba różnych zawartości, liczba plików):")
     for z in najwieksze:
         przyklad = c.execute(
             "SELECT p.nazwa FROM pliki p JOIN zdjecia z ON z.oryginal_plik_id = p.id "
             "WHERE z.id = ?", (z,)).fetchone()
-        print(f"    zdjęcie {z:06d}: {len(zdjecia[z])} zawartości, "
+        wypisz(f"    zdjęcie {z:06d}: {len(zdjecia[z])} zawartości, "
               f"{pliki_w_zdjeciu[z]} plików, oryginał: {przyklad[0] if przyklad else '-'}")
 
 

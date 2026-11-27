@@ -8,6 +8,10 @@ import baza
 import config
 import grupowanie as g
 import nazwy
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -16,7 +20,7 @@ except Exception:
 
 
 def blad(tekst):
-    print("\n  BŁĄD:", tekst)
+    wypisz("\n  BŁĄD:", tekst)
     sys.exit(1)
 
 
@@ -115,7 +119,7 @@ def zaplanuj(cfg, c):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Raporty z nowymi numerami i nazwami")
+    parser = argparse.ArgumentParser(description=t("Raporty z nowymi numerami i nazwami"))
     parser.add_argument("--zestaw")
     a = parser.parse_args()
     nazwa = g.wybierz_zestaw(a.zestaw)
@@ -200,22 +204,22 @@ def main():
         licznik[w["rola"] if w["rola"] != "dup" else f"P{w['poziom']}"] += 1
     najdluzsza = max(len(w["new_path"]) for w in wpisy)
 
-    print("=" * 74)
-    print(f" RAPORTY, zestaw: {nazwa}")
-    print("=" * 74)
-    print(f"  Folder wynikowy w planie:    {efekt}")
-    print(f"  Plików w katalogu:           {len(wpisy)}")
-    print(f"  Zdjęć (numerów ID):          {len({w['r']['zdjecie_id'] for w in wpisy})}")
+    wypisz("=" * 74)
+    wypisz(f" RAPORTY, zestaw: {nazwa}")
+    wypisz("=" * 74)
+    wypisz(f"  Folder wynikowy w planie:    {efekt}")
+    wypisz(f"  Plików w katalogu:           {len(wpisy)}")
+    wypisz(f"  Zdjęć (numerów ID):          {len({w['r']['zdjecie_id'] for w in wpisy})}")
     for klucz in ("org", "unikat", "P1", "P2", "P3", "P4", "P5"):
         if licznik[klucz]:
-            print(f"    {klucz:4} {licznik[klucz]}")
-    print(f"  Zdjęć z kilkoma zawartościami: {zdjec_z_wersjami} "
+            wypisz(f"    {klucz:4} {licznik[klucz]}")
+    wypisz(f"  Zdjęć z kilkoma zawartościami: {zdjec_z_wersjami} "
           f"({wierszy_listy} wierszy w liście do sprawdzenia)")
-    print(f"  Nazw skróconych (za długie): {skroconych}")
-    print(f"  Zbiegów nazw (dopisano _2):  {kolizji}")
-    print(f"  Najdłuższa ścieżka docelowa: {najdluzsza} znaków")
-    print(f"  Zdjęć bez daty EXIF:         {len(bez_daty)}")
-    print(f"  Raporty w:                   {raporty}")
+    wypisz(f"  Nazw skróconych (za długie): {skroconych}")
+    wypisz(f"  Zbiegów nazw (dopisano _2):  {kolizji}")
+    wypisz(f"  Najdłuższa ścieżka docelowa: {najdluzsza} znaków")
+    wypisz(f"  Zdjęć bez daty EXIF:         {len(bez_daty)}")
+    wypisz(f"  Raporty w:                   {raporty}")
 
 
 if __name__ == "__main__":

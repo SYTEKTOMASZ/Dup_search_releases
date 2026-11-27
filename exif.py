@@ -8,6 +8,10 @@ import tempfile
 import baza
 import config
 import grupowanie as g
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -40,14 +44,14 @@ def odczytaj(exe, sciezki):
     finally:
         os.remove(plik_args)
     if not wynik.stdout.strip():
-        print("  ExifTool nic nie zwrócił:", wynik.stderr.decode("utf-8", "replace")[:300])
+        wypisz("  ExifTool nic nie zwrócił:", wynik.stderr.decode("utf-8", "replace")[:300])
         return {}
     dane = json.loads(wynik.stdout.decode("utf-8", "replace"))
     return {os.path.normcase(os.path.normpath(d["SourceFile"])): d for d in dane}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Odczyt EXIF")
+    parser = argparse.ArgumentParser(description=t("Odczyt EXIF"))
     parser.add_argument("--zestaw")
     a = parser.parse_args()
     nazwa = g.wybierz_zestaw(a.zestaw)
@@ -68,14 +72,14 @@ def main():
     dostepne = {z["id"]: z["sciezka"] for z in cfg["zrodla"] if os.path.isdir(z["sciezka"])}
     do_zrobienia = [w for w in wiersze if w["zrodlo_id"] in dostepne]
 
-    print("=" * 74)
-    print(f" EXIF, zestaw: {nazwa}")
-    print("=" * 74)
-    print(f"  Plików do odczytu: {len(do_zrobienia)}")
+    wypisz("=" * 74)
+    wypisz(f" EXIF, zestaw: {nazwa}")
+    wypisz("=" * 74)
+    wypisz(f"  Plików do odczytu: {len(do_zrobienia)}")
     if len(wiersze) - len(do_zrobienia):
-        print(f"  Pominięto {len(wiersze) - len(do_zrobienia)} plików z niedostępnych folderów.")
+        wypisz(f"  Pominięto {len(wiersze) - len(do_zrobienia)} plików z niedostępnych folderów.")
     if not do_zrobienia:
-        print("  Nic do zrobienia.")
+        wypisz("  Nic do zrobienia.")
         return
 
     bez_odpowiedzi = 0
@@ -103,13 +107,13 @@ def main():
                      tekst(d.get("ExposureTime")), tekst(d.get("ISO")),
                      tekst(d.get("FNumber")), tekst(d.get("FocalLength"))))
             c.commit()
-            print(f"  Zrobiono: {min(start + PACZKA, len(do_zrobienia))} z {len(do_zrobienia)}")
+            wypisz(f"  Zrobiono: {min(start + PACZKA, len(do_zrobienia))} z {len(do_zrobienia)}")
     except KeyboardInterrupt:
         c.commit()
-        print("\n  Przerwano (Ctrl+C). Uruchom ponownie, wznowi pracę.")
+        wypisz("\n  Przerwano (Ctrl+C). Uruchom ponownie, wznowi pracę.")
         sys.exit(1)
-    print(f"\n  Gotowe. Plików bez odpowiedzi od ExifTool: {bez_odpowiedzi}.")
-    print("  Następne kroki: grupowanie, raporty.")
+    wypisz(f"\n  Gotowe. Plików bez odpowiedzi od ExifTool: {bez_odpowiedzi}.")
+    wypisz("  Następne kroki: grupowanie, raporty.")
 
 
 if __name__ == "__main__":

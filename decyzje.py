@@ -9,6 +9,10 @@ import baza
 import config
 import grupowanie as g
 import tmp
+import jezyk
+from jezyk import t, tl, wypisz
+
+jezyk.ustaw(config.wczytaj_jezyk())
 
 try:
     sys.stdout.reconfigure(errors="replace")
@@ -19,15 +23,15 @@ except Exception:
 # ----------------------------------------------------------------- helpers
 
 def linia(znak="-"):
-    print(znak * 74)
+    wypisz(znak * 74)
 
 
 def pytaj_liczbe(pytanie, dozwolone):
     while True:
-        odp = input(f"  {pytanie}: ").strip()
+        odp = input(f"  {t(pytanie)}: ").strip()
         if odp.isdigit() and int(odp) in dozwolone:
             return int(odp)
-        print(f"    Wpisz jedną z liczb: {', '.join(str(x) for x in sorted(dozwolone))}")
+        wypisz(f"    Wpisz jedną z liczb: {', '.join(str(x) for x in sorted(dozwolone))}")
 
 
 def rozmiar_txt(b):
@@ -89,12 +93,12 @@ def opis_jednostki(j):
 
 
 def pokaz_zdjecie(cfg, zid, jednostki, oznacz=()):
-    print(f"\n  Zdjęcie {zid:06d}: {len(jednostki)} różnych zawartości")
+    wypisz(f"\n  Zdjęcie {zid:06d}: {len(jednostki)} różnych zawartości")
     for j in jednostki:
         znak = " <== oceniany" if j["nr"] in oznacz else ""
         kopie = f", identycznych plików: {len(j['pliki'])}" if len(j["pliki"]) > 1 else ""
-        print(f"   {j['nr']}. [{etykieta_jednostki(j)}] {opis_jednostki(j)}{kopie}{znak}")
-        print(f"        folder: {j['rep']['sciezka_wzgl']}")
+        wypisz(f"   {j['nr']}. [{etykieta_jednostki(j)}] {opis_jednostki(j)}{kopie}{znak}")
+        wypisz(f"        folder: {j['rep']['sciezka_wzgl']}")
 
 
 def przygotuj_tmp(cfg, zid, jednostki, naglowek=""):
@@ -106,8 +110,8 @@ def przygotuj_tmp(cfg, zid, jednostki, naglowek=""):
                         "opis": f"[{etykieta_jednostki(j)}] {opis_jednostki(j)}"})
     folder = tmp.przygotuj(cfg, zid, pozycje, naglowek)
     if folder:
-        print(f"\n  Podgląd w folderze: {folder}")
-        print(f"  Aby otworzyć w Eksploratorze: explorer \"{folder}\"")
+        wypisz(f"\n  Podgląd w folderze: {folder}")
+        wypisz(f"  Aby otworzyć w Eksploratorze: explorer \"{folder}\"")
     return folder
 
 
@@ -164,7 +168,7 @@ def kolejka_p5(c):
 
 def rozstrzygaj_p5(cfg, c):
     kolejka = kolejka_p5(c)
-    print(f"\n  Do rozstrzygnięcia niepotwierdzonych połączeń (P5): {len(kolejka)}")
+    wypisz(f"\n  Do rozstrzygnięcia niepotwierdzonych połączeń (P5): {len(kolejka)}")
     zapisano = 0
     for i, r in enumerate(kolejka, 1):
         zid = r["zdjecie_id"]
@@ -172,14 +176,14 @@ def rozstrzygaj_p5(cfg, c):
         nr_a = next(j["nr"] for j in jedn if any(p["id"] == r["plik_id"] for p in j["pliki"]))
         nr_b = next(j["nr"] for j in jedn if any(p["id"] == r["przez_plik_id"] for p in j["pliki"]))
         linia("=")
-        print(f"  Pytanie {i} z {len(kolejka)}")
+        wypisz(f"  Pytanie {i} z {len(kolejka)}")
         pokaz_zdjecie(cfg, zid, jedn, oznacz=(nr_a, nr_b))
         przygotuj_tmp(cfg, zid, jedn)
-        print(f"\n  Czy zawartości {nr_a} i {nr_b} to to samo zdjęcie?")
-        print("    1 = tak, to samo zdjęcie")
-        print("    2 = nie, to różne zdjęcia")
-        print("    3 = pomiń")
-        print("    0 = zakończ")
+        wypisz(f"\n  Czy zawartości {nr_a} i {nr_b} to to samo zdjęcie?")
+        wypisz("    1 = tak, to samo zdjęcie")
+        wypisz("    2 = nie, to różne zdjęcia")
+        wypisz("    3 = pomiń")
+        wypisz("    0 = zakończ")
         o = pytaj_liczbe("Wybór", {0, 1, 2, 3})
         sprzatnij_tmp(cfg, zid)
         if o == 0:
@@ -188,7 +192,7 @@ def rozstrzygaj_p5(cfg, c):
             zapisz_decyzje(c, "polacz" if o == 1 else "rozdziel",
                            r["plik_id"], r["przez_plik_id"], zid)
             zapisano += 1
-    print(f"\n  Zapisano decyzji: {zapisano}.")
+    wypisz(f"\n  Zapisano decyzji: {zapisano}.")
     return zapisano
 
 
@@ -197,7 +201,7 @@ def rozstrzygaj_p5(cfg, c):
 def rozstrzygaj_konflikty(cfg, c, nazwa):
     sciezka = os.path.join(config.katalog_raportow(nazwa), "konflikty.csv")
     if not os.path.exists(sciezka):
-        print("\n  Brak pliku konflikty.csv. Uruchom najpierw grupowanie.")
+        wypisz("\n  Brak pliku konflikty.csv. Uruchom najpierw grupowanie.")
         return
     konflikty = {}
     with open(sciezka, encoding="utf-8-sig", newline="") as f:
@@ -205,13 +209,13 @@ def rozstrzygaj_konflikty(cfg, c, nazwa):
             konflikty.setdefault(int(r["zdjecie_id"]), r)
     aktualne = {z for (z,) in c.execute("SELECT id FROM zdjecia WHERE status='konflikt'")}
     kolejka = [(z, r) for z, r in sorted(konflikty.items()) if z in aktualne]
-    print(f"\n  Do rozstrzygnięcia konfliktów: {len(kolejka)}")
+    wypisz(f"\n  Do rozstrzygnięcia konfliktów: {len(kolejka)}")
     zapisano = 0
     for i, (zid, r) in enumerate(kolejka, 1):
         plik_id = int(r["plik_id"])
         kandydaci = [int(x) for x in r["kandydaci_zdjecia_id"].split()]
         linia("=")
-        print(f"  Konflikt {i} z {len(kolejka)}: plik pasuje równie dobrze do kilku zdjęć")
+        wypisz(f"  Konflikt {i} z {len(kolejka)}: plik pasuje równie dobrze do kilku zdjęć")
         jedn_k = jednostki_zdjecia(c, zid)
         pokaz_zdjecie(cfg, zid, jedn_k)
         pozycje, oryginaly = [], {}
@@ -221,24 +225,24 @@ def rozstrzygaj_konflikty(cfg, c, nazwa):
                             "sciezka": config.sciezka_pliku(cfg, rr["zrodlo_id"], rr["sciezka_wzgl"]),
                             "opis": f"PLIK W KONFLIKCIE {opis_jednostki(j)}"})
             break
-        print("\n  Kandydaci:")
+        wypisz("\n  Kandydaci:")
         for nr, kid in enumerate(kandydaci, 1):
             jk = jednostki_zdjecia(c, kid)
             org = next(j for j in jk if j["org"])
             oryginaly[nr] = (kid, org["rep"]["id"])
-            print(f"   {nr}. zdjęcie {kid:06d}: {opis_jednostki(org)}")
+            wypisz(f"   {nr}. zdjęcie {kid:06d}: {opis_jednostki(org)}")
             rr = org["rep"]
             pozycje.append({"nr": nr, "nazwa": rr["nazwa"],
                             "sciezka": config.sciezka_pliku(cfg, rr["zrodlo_id"], rr["sciezka_wzgl"]),
                             "opis": f"KANDYDAT {kid:06d} {opis_jednostki(org)}"})
         folder = tmp.przygotuj(cfg, zid, pozycje, f"Konflikt, zdjęcie {zid:06d}")
         if folder:
-            print(f"\n  Podgląd w folderze: {folder} (plik w konflikcie ma numer 0)")
+            wypisz(f"\n  Podgląd w folderze: {folder} (plik w konflikcie ma numer 0)")
         n = len(kandydaci)
-        print(f"\n  Z którym zdjęciem połączyć plik? (1-{n})")
-        print(f"    {n + 1} = żadne, zostaw osobno")
-        print(f"    {n + 2} = pomiń")
-        print("    0 = zakończ")
+        wypisz(f"\n  Z którym zdjęciem połączyć plik? (1-{n})")
+        wypisz(f"    {n + 1} = żadne, zostaw osobno")
+        wypisz(f"    {n + 2} = pomiń")
+        wypisz("    0 = zakończ")
         o = pytaj_liczbe("Wybór", set(range(0, n + 3)))
         sprzatnij_tmp(cfg, zid)
         if o == 0:
@@ -250,7 +254,7 @@ def rozstrzygaj_konflikty(cfg, c, nazwa):
             for _, org_id in oryginaly.values():
                 zapisz_decyzje(c, "rozdziel", plik_id, org_id, zid)
             zapisano += 1
-    print(f"\n  Zapisano decyzji: {zapisano}.")
+    wypisz(f"\n  Zapisano decyzji: {zapisano}.")
     return zapisano
 
 
@@ -265,18 +269,18 @@ def zmien_oryginal(cfg, c):
     jedn = jednostki_zdjecia(c, zid)
     pokaz_zdjecie(cfg, zid, jedn)
     przygotuj_tmp(cfg, zid, jedn)
-    print("\n  Która zawartość ma być oryginałem? (0 = anuluj)")
+    wypisz("\n  Która zawartość ma być oryginałem? (0 = anuluj)")
     o = pytaj_liczbe("Numer", {0} | {j["nr"] for j in jedn})
     sprzatnij_tmp(cfg, zid)
     if o == 0:
         return 0
     wybrana = next(j for j in jedn if j["nr"] == o)
     if wybrana["org"]:
-        print("  Ta zawartość już jest oryginałem.")
+        wypisz("  Ta zawartość już jest oryginałem.")
         return 0
     plik = min(wybrana["pliki"], key=lambda p: (len(p["nazwa"]), p["id"]))
     zapisz_decyzje(c, "oryginal", plik["id"], "", zid)
-    print(f"  Zapisano. Oryginałem będzie {plik['nazwa']}.")
+    wypisz(f"  Zapisano. Oryginałem będzie {plik['nazwa']}.")
     return 1
 
 
@@ -290,10 +294,10 @@ def lista_decyzji(c):
             FROM decyzje d LEFT JOIN pliki p ON p.id = d.plik_id
             LEFT JOIN pliki q ON CAST(q.id AS TEXT) = d.wartosc
             ORDER BY d.id""").fetchall()
-        print(f"\n  Zapisane decyzje: {len(wiersze)}")
+        wypisz(f"\n  Zapisane decyzje: {len(wiersze)}")
         for r in wiersze:
             drugi = f" + {r['nazwa_b']}" if r["typ"] in ("polacz", "rozdziel") else ""
-            print(f"   {r['id']:4}  {r['typ']:9} {r['nazwa_a']}{drugi}   ({r['data']})")
+            wypisz(f"   {r['id']:4}  {r['typ']:9} {r['nazwa_a']}{drugi}   ({r['data']})")
         if not wiersze:
             return
         o = pytaj_liczbe("Numer decyzji do usunięcia (0 = wróć)",
@@ -302,44 +306,44 @@ def lista_decyzji(c):
             return
         c.execute("DELETE FROM decyzje WHERE id = ?", (o,))
         c.commit()
-        print("  Usunięto. Zastosuj zmianę opcją 5.")
+        wypisz("  Usunięto. Zastosuj zmianę opcją 5.")
 
 
 # ---------------------------------------------------------------------- settings
 
 def ustaw_tmp(cfg):
-    print(f"\n  Folder tmp: {cfg['tmp']}")
-    print(f"  Tryb: {cfg['tryb_tmp']} ({tmp.OPISY_TRYBOW[cfg['tryb_tmp']]})")
-    print(f"  Czyszczenie po każdej grupie: {'tak' if cfg['czyszczenie_tmp'] else 'nie'}")
+    wypisz(f"\n  Folder tmp: {cfg['tmp']}")
+    wypisz(f"  Tryb: {cfg['tryb_tmp']} ({tmp.OPISY_TRYBOW[cfg['tryb_tmp']]})")
+    wypisz(f"  Czyszczenie po każdej grupie: {'tak' if cfg['czyszczenie_tmp'] else 'nie'}")
     for k, opis in tmp.OPISY_TRYBOW.items():
-        print(f"    {k} = {opis}")
+        wypisz(f"    {k} = {opis}")
     nowy = pytaj_liczbe("Nowy tryb (0 = bez zmian)", {0, 1, 2, 3, 4})
     if nowy:
         cfg["tryb_tmp"] = nowy
-    print("    1 = czyść folder grupy po rozstrzygnięciu")
-    print("    2 = nie czyść")
+    wypisz("    1 = czyść folder grupy po rozstrzygnięciu")
+    wypisz("    2 = nie czyść")
     cz = pytaj_liczbe("Czyszczenie (0 = bez zmian)", {0, 1, 2})
     if cz:
         cfg["czyszczenie_tmp"] = cz == 1
     config.zapisz(cfg)
-    print("  Zapisano ustawienia (kopia poprzedniego configu w folderze 'kopie').")
+    wypisz("  Zapisano ustawienia (kopia poprzedniego configu w folderze 'kopie').")
 
 
 def zastosuj(nazwa):
-    print("\n  Uruchamiam grupowanie, potem raporty...\n")
+    wypisz("\n  Uruchamiam grupowanie, potem raporty...\n")
     for skrypt in ("grupowanie.py", "raporty.py"):
         kod = subprocess.run([sys.executable,
                               os.path.join(config.KATALOG_PROGRAMU, skrypt),
                               "--zestaw", nazwa]).returncode
         if kod != 0:
-            print(f"\n  {skrypt} zakończył się błędem (kod {kod}).")
+            wypisz(f"\n  {skrypt} zakończył się błędem (kod {kod}).")
             return
 
 
 # ------------------------------------------------------------------------- menu
 
 def main():
-    parser = argparse.ArgumentParser(description="Ręczne decyzje o zdjęciach")
+    parser = argparse.ArgumentParser(description=t("Ręczne decyzje o zdjęciach"))
     parser.add_argument("--zestaw")
     a = parser.parse_args()
     nazwa = g.wybierz_zestaw(a.zestaw)
@@ -354,22 +358,22 @@ def main():
         konf = c.execute("SELECT COUNT(*) FROM zdjecia WHERE status='konflikt'").fetchone()[0]
         n_dec = c.execute("SELECT COUNT(*) FROM decyzje").fetchone()[0]
         n_nowe = niezastosowane(c)
-        print()
+        wypisz()
         linia("#")
-        print(f" RĘCZNE DECYZJE, zestaw: {nazwa}")
+        wypisz(f" RĘCZNE DECYZJE, zestaw: {nazwa}")
         linia("#")
-        print(f"  Niepotwierdzone połączenia P5: {p5}   Konflikty: {konf}   "
+        wypisz(f"  Niepotwierdzone połączenia P5: {p5}   Konflikty: {konf}   "
               f"Zapisane decyzje: {n_dec}")
-        print(f"  Niezastosowane decyzje: {n_nowe}"
+        wypisz(f"  Niezastosowane decyzje: {n_nowe}"
               + ("   (zastosuj opcją 5)" if n_nowe else ""))
-        print(f"  Tryb tmp: {cfg['tryb_tmp']} ({tmp.OPISY_TRYBOW[cfg['tryb_tmp']]})")
-        print("\n   1. Rozstrzygaj niepotwierdzone połączenia (P5)")
-        print("   2. Rozstrzygaj konflikty")
-        print("   3. Zmień oryginał w wybranym zdjęciu")
-        print("   4. Pokaż lub usuń zapisane decyzje")
-        print("   5. Zastosuj decyzje (grupowanie i raporty)")
-        print("   6. Ustawienia folderu tmp")
-        print("   0. Wyjście")
+        wypisz(f"  Tryb tmp: {cfg['tryb_tmp']} ({tmp.OPISY_TRYBOW[cfg['tryb_tmp']]})")
+        wypisz("\n   1. Rozstrzygaj niepotwierdzone połączenia (P5)")
+        wypisz("   2. Rozstrzygaj konflikty")
+        wypisz("   3. Zmień oryginał w wybranym zdjęciu")
+        wypisz("   4. Pokaż lub usuń zapisane decyzje")
+        wypisz("   5. Zastosuj decyzje (grupowanie i raporty)")
+        wypisz("   6. Ustawienia folderu tmp")
+        wypisz("   0. Wyjście")
         o = pytaj_liczbe("Wybór", {0, 1, 2, 3, 4, 5, 6})
         if o == 0:
             return
@@ -381,9 +385,9 @@ def main():
         elif o == 3:
             zapisano = zmien_oryginal(cfg, c) or 0
         if zapisano:
-            print("\n  Decyzje działają dopiero po zastosowaniu (grupowanie i raporty).")
-            print("    1 = zastosuj teraz")
-            print("    2 = później (opcja 5 w menu)")
+            wypisz("\n  Decyzje działają dopiero po zastosowaniu (grupowanie i raporty).")
+            wypisz("    1 = zastosuj teraz")
+            wypisz("    2 = później (opcja 5 w menu)")
             if pytaj_liczbe("Wybór", {1, 2}) == 1:
                 c.close()
                 zastosuj(nazwa)
